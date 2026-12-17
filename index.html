@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#006d9c" />
   <meta name="description" content="Xtreme Bike Studio Pro Multi-Sala: gestión integral de sedes, participantes, horarios, instructores, alquileres y eventos sobre Supabase." />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.jsdelivr.net https://owalvcgbbrzfhtgmnanh.supabase.co; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://owalvcgbbrzfhtgmnanh.supabase.co wss://owalvcgbbrzfhtgmnanh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none';" />
@@ -32,11 +32,13 @@
       --shadow-sm: 0 2px 8px rgba(0, 119, 182, 0.06);
       --shadow-md: 0 8px 24px rgba(0, 119, 182, 0.10);
       --radius: 14px;
+      --sidebar-w: 268px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html { -webkit-text-size-adjust: 100%; }
 
-    body { background: var(--bg-app); color: var(--text-dark); display: flex; min-height: 100vh; }
+    body { background: var(--bg-app); color: var(--text-dark); display: flex; min-height: 100vh; min-height: 100dvh; }
 
     /* LOGIN SCREEN */
     .auth-screen {
@@ -55,16 +57,31 @@
 
     /* SIDEBAR */
     .sidebar {
-      width: 268px;
+      width: var(--sidebar-w);
       background: linear-gradient(180deg, #006d9c 0%, #0096b4 55%, #38a383 100%);
       color: var(--white);
       display: flex;
       flex-direction: column;
-      padding: 20px 15px;
+      padding: 20px 15px calc(20px + env(safe-area-inset-bottom));
       position: fixed;
       top: 0; bottom: 0; left: 0;
-      z-index: 100;
+      height: 100vh; height: 100dvh;
+      overflow-y: auto;
+      z-index: 250;
       box-shadow: 4px 0 20px rgba(0, 109, 156, 0.15);
+    }
+
+    /* Móvil / tablet: drawer deslizante + botón hamburguesa */
+    .menu-toggle, .sidebar-close, .sidebar-scrim { display: none; }
+    .menu-toggle {
+      flex: 0 0 auto; width: 42px; height: 42px; align-items: center; justify-content: center;
+      background: var(--aqua-soft); color: var(--aqua-dark); border: 1px solid var(--aqua-light);
+      border-radius: 10px; font-size: 20px; cursor: pointer;
+    }
+    .sidebar-close {
+      align-items: center; justify-content: center; width: 34px; height: 34px;
+      margin-left: auto; background: rgba(255,255,255,.18); color: var(--white);
+      border: none; border-radius: 8px; font-size: 22px; cursor: pointer;
     }
 
     .brand {
@@ -153,7 +170,7 @@
     }
 
     /* MAIN CONTENT */
-    .main { margin-left: 268px; flex: 1; min-width: 0; padding: 24px 30px; }
+    .main { margin-left: var(--sidebar-w); flex: 1; min-width: 0; padding: 24px 30px; }
 
     .topbar {
       display: flex;
@@ -197,7 +214,7 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* KPI GRID */
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; margin-bottom: 24px; }
     .kpi-card {
       background: var(--white); border-radius: var(--radius); padding: 18px 20px;
       border: 1px solid var(--border); box-shadow: var(--shadow-sm);
@@ -220,6 +237,7 @@
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
     .card-title { font-size: 17px; font-weight: 700; color: var(--text-dark); }
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .toolbar input[type="search"] { flex: 1 1 200px; min-width: 0; }
 
     input, select, textarea {
       padding: 9px 13px; border: 1.5px solid var(--border); border-radius: 9px;
@@ -246,8 +264,8 @@
     .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
 
     /* TABLES */
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13.5px; }
     th {
       background: var(--aqua-soft); color: var(--aqua-dark); text-align: left;
       padding: 11px 13px; font-weight: 700; border-bottom: 2px solid var(--aqua-light); white-space: nowrap;
@@ -266,7 +284,7 @@
     .pill-danger { background: #ffe5e8; color: var(--danger); }
 
     /* GRID CARDS */
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 18px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr)); gap: 18px; }
     .item-box {
       background: linear-gradient(180deg, var(--white) 0%, var(--green-soft) 100%);
       border: 1.5px solid var(--border); border-radius: var(--radius);
@@ -353,13 +371,81 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     #bootRetry { margin-top: 18px; }
 
-    @media (max-width: 860px) {
-      .sidebar { width: 72px; padding: 14px 8px; }
-      .brand div, .nav-btn span, .db-box, .dev-credit { display: none; }
-      .main { margin-left: 72px; padding: 16px; }
-      .form-grid { grid-template-columns: 1fr; }
-      .bar-row { grid-template-columns: 120px 1fr 78px; }
+    @media (max-width: 1100px) {
+      .main { padding: 18px 20px; }
+      .card { padding: 18px; }
+      .topbar { padding: 14px 18px; }
     }
+
+    /* Tablet y móvil: el sidebar pasa a ser un drawer deslizante */
+    @media (max-width: 860px) {
+      .sidebar {
+        width: min(300px, 86vw);
+        transform: translateX(-102%);
+        transition: transform 0.25s ease;
+        box-shadow: 8px 0 30px rgba(0, 0, 0, 0.25);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-close { display: inline-flex; }
+      .sidebar-scrim {
+        display: block; position: fixed; inset: 0; z-index: 240;
+        background: rgba(19, 42, 58, 0.5); opacity: 0; pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      .sidebar-scrim.open { opacity: 1; pointer-events: auto; }
+      .main { margin-left: 0; padding: 14px; }
+      .menu-toggle { display: inline-flex; }
+      .topbar { padding: 14px; gap: 10px; }
+      .topbar h2 { font-size: 19px; }
+      .topbar-controls { width: 100%; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .main { padding: 12px; }
+      .topbar { padding: 12px; }
+      .topbar h2 { font-size: 18px; }
+      .topbar p { font-size: 12px; }
+      .card { padding: 14px; border-radius: 12px; }
+      .card-header { gap: 8px; }
+      .card-title { font-size: 15px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .kpi-card { padding: 13px 12px; }
+      .kpi-value { font-size: 21px; }
+      .kpi-title { font-size: 10px; }
+      .kpi-sub { font-size: 10.5px; }
+      .cards-grid { gap: 12px; }
+      .bar-row { grid-template-columns: 1fr auto; gap: 4px 8px; }
+      .bar-row > span { grid-column: 1 / -1; font-weight: 700; }
+      .bar-row strong { grid-column: 2; }
+      .btn-sm { padding: 8px 10px; font-size: 12px; }
+      /* 16px evita el auto-zoom al enfocar campos en iOS */
+      input, select, textarea { font-size: 16px; }
+      .modal-backdrop { align-items: end; padding: 0; }
+      .modal {
+        max-width: 100%; max-height: 92vh; max-height: 92dvh;
+        border-radius: 18px 18px 0 0;
+        padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      }
+      .confirm-backdrop { padding: 16px; }
+      .confirm-box { padding: 20px 16px; }
+      .toast { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
+      .audit-list li { flex-direction: column; gap: 3px; }
+      .auth-card { padding: 22px 18px; }
+    }
+
+    @media (max-width: 380px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .toolbar { width: 100%; }
+      .toolbar .btn { flex: 1 1 auto; justify-content: center; }
+      .sala-selector-box { width: 100%; }
+      .sala-selector-box select { flex: 1; min-width: 0; }
+    }
+
+    @media (min-width: 1600px) {
+      .main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -415,6 +501,7 @@
         <h1>XTREME BIKE</h1>
         <span>Multi-Sala Pro</span>
       </div>
+      <button class="sidebar-close" onclick="closeSidebar()" aria-label="Cerrar menú">×</button>
     </div>
 
     <nav aria-label="Navegación principal">
@@ -446,9 +533,12 @@
     </div>
   </aside>
 
+  <div class="sidebar-scrim" id="sidebarScrim" onclick="closeSidebar()" aria-hidden="true"></div>
+
   <!-- MAIN -->
   <main class="main">
     <div class="topbar">
+      <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Abrir menú" aria-expanded="false">☰</button>
       <div>
         <h2 id="pageTitle">Panel General de Control</h2>
         <p id="pageSub">Vista consolidada o filtrada por sede, ocupación de bicicletas y control financiero</p>
@@ -894,8 +984,8 @@
         const res = await sb.auth.signInWithPassword({ email: email, password: password });
         if (res.error) throw res.error;
         state.session = res.data.session;
-        await bootAuthenticatedWorkspace();
-        Toast.success('Sesión iniciada correctamente');
+        const ok = await bootAuthenticatedWorkspace();
+        if (ok) Toast.success('Sesión iniciada correctamente');
       } catch (err) {
         // Nunca dejamos la pantalla de carga tapando el formulario ante un fallo.
         $('bootOverlay').classList.remove('open');
@@ -929,9 +1019,24 @@
     async function loadProfile() {
       const uid = state.session && state.session.user ? state.session.user.id : null;
       if (!uid) { state.profile = null; return; }
+
       const res = await sb.from('perfiles_acceso').select('*').eq('user_id', uid).maybeSingle();
-      if (res.error) throw res.error;
-      state.profile = res.data || null;
+      if (!res.error) { state.profile = res.data || null; return; }
+
+      // La lectura directa puede estar bloqueada por RLS/grants (403/42501).
+      // Fallback: función SECURITY DEFINER que devuelve solo el perfil de auth.uid().
+      const code = String(res.error.code || '');
+      const status = Number(res.error.status || 0);
+      const blocked = code === '42501' || status === 401 || status === 403;
+      if (blocked) {
+        const rpc = await sb.rpc('xb_get_perfil_actual');
+        if (!rpc.error && rpc.data) {
+          state.profile = Array.isArray(rpc.data) ? (rpc.data[0] || null) : rpc.data;
+          return;
+        }
+        throw new Error('Supabase bloqueó la lectura de perfiles_acceso (403). Ejecuta el script supabase/fix_rls.sql en el SQL Editor.');
+      }
+      throw res.error;
     }
 
     async function fetchAllTables() {
@@ -1049,6 +1154,23 @@
       }
     }
 
+    // --- MENÚ RESPONSIVE (drawer en móvil/tablet) ---
+    function sidebarEl() { return document.querySelector('.sidebar'); }
+    function openSidebar() {
+      sidebarEl().classList.add('open');
+      $('sidebarScrim').classList.add('open');
+      if ($('menuToggle')) $('menuToggle').setAttribute('aria-expanded', 'true');
+    }
+    function closeSidebar() {
+      sidebarEl().classList.remove('open');
+      $('sidebarScrim').classList.remove('open');
+      if ($('menuToggle')) $('menuToggle').setAttribute('aria-expanded', 'false');
+    }
+    function toggleSidebar() {
+      if (sidebarEl().classList.contains('open')) closeSidebar();
+      else openSidebar();
+    }
+
     function navTo(secId, btn) {
       const meta = pageMeta[secId];
       if (!meta) return;
@@ -1059,6 +1181,7 @@
       if (btn) btn.classList.add('active');
       $('pageTitle').textContent = meta[0];
       $('pageSub').textContent = meta[1];
+      closeSidebar();
       renderViewsOnly();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -2123,7 +2246,12 @@
         if (e.key === 'Escape') {
           if ($('confirmBackdrop').classList.contains('open')) closeConfirm(false);
           else if ($('modalBackdrop').classList.contains('open')) closeModal();
+          else if (sidebarEl().classList.contains('open')) closeSidebar();
         }
+      });
+      // Al volver a escritorio, el drawer debe quedar cerrado.
+      window.addEventListener('resize', function() {
+        if (window.innerWidth > 860 && sidebarEl().classList.contains('open')) closeSidebar();
       });
       $('modalBackdrop').addEventListener('mousedown', function(e) { if (e.target === $('modalBackdrop')) closeModal(); });
       $('confirmBackdrop').addEventListener('mousedown', function(e) { if (e.target === $('confirmBackdrop')) closeConfirm(false); });
@@ -2138,14 +2266,14 @@
         $('authScreen').classList.add('open');
         $('bootOverlay').classList.remove('open');
         Toast.error('No se pudo verificar tu perfil: ' + (err && err.message ? err.message : 'error de permisos'));
-        return;
+        return false;
       }
       if (!state.profile || !state.profile.activo) {
         $('authScreen').classList.add('open');
         $('bootOverlay').classList.remove('open');
         applyRoleUI();
         Toast.warn('Tu usuario no tiene un perfil activo en perfiles_acceso. Pide al administrador que te habilite.');
-        return;
+        return false;
       }
       try {
         await fetchAllTables();
@@ -2153,11 +2281,12 @@
         $('authScreen').classList.add('open');
         $('bootOverlay').classList.remove('open');
         Toast.error('No se pudieron cargar los datos: ' + (err && err.message ? err.message : 'error de red'));
-        return;
+        return false;
       }
       $('authScreen').classList.remove('open');
       $('bootOverlay').classList.remove('open');
       renderViewsOnly();
+      return true;
     }
 
     async function initApp() {

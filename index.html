@@ -315,4 +315,1832 @@
     }
     .confirm-box h3 { font-size: 18px; color: var(--danger); margin-bottom: 10px; }
     .confirm-box p { font-size: 13.5px; color: var(--text-dark); line-height: 1.5; margin-bottom: 20px; white-space: pre-line; }
-    .
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 700; color: var(--text-dark); }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--text-dark); color: var(--white);
+      padding: 12px 20px; border-radius: 10px; border-left: 5px solid var(--green-light);
+      font-size: 13.5px; font-weight: 600; box-shadow: var(--shadow-md);
+      transform: translateY(120%); transition: transform 0.3s ease; z-index: 3000; max-width: min(420px, 90vw);
+    }
+    .toast.show { transform: translateY(0); }
+    .toast.toast-error { border-left-color: var(--danger); }
+    .toast.toast-warn { border-left-color: var(--warning); }
+
+    /* BOOT */
+    .boot-overlay {
+      position: fixed; inset: 0; z-index: 3500; display: none; place-items: center;
+      background: linear-gradient(135deg, #006d9c, #38a383); color: var(--white); padding: 20px;
+    }
+    .boot-overlay.open { display: grid; }
+    .boot-card { text-align: center; max-width: 420px; }
+    .boot-card h2 { font-size: 20px; margin: 16px 0 6px; }
+    .boot-card p { font-size: 13px; opacity: .9; line-height: 1.5; }
+    .boot-spinner {
+      width: 46px; height: 46px; margin: 0 auto;
+      border: 4px solid rgba(255,255,255,.35); border-top-color: var(--white);
+      border-radius: 50%; animation: spin .9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #bootRetry { margin-top: 18px; }
+
+    @media (max-width: 860px) {
+      .sidebar { width: 72px; padding: 14px 8px; }
+      .brand div, .nav-btn span, .db-box, .dev-credit { display: none; }
+      .main { margin-left: 72px; padding: 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 120px 1fr 78px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BOOT / LOADING -->
+  <div class="boot-overlay open" id="bootOverlay" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-spinner"></div>
+      <h2>Xtreme Bike Studio Pro</h2>
+      <p id="bootMsg">Conectando con Supabase y verificando sesión…</p>
+      <button class="btn btn-primary" id="bootRetry" style="display:none" onclick="location.reload()">Reintentar</button>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE CONTROL DE ACCESO (LOGIN) -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="brand-icon">XB</div>
+        <div>
+          <h2>Control de Acceso</h2>
+          <p>Xtreme Bike Studio Pro Multi-Sala</p>
+        </div>
+      </div>
+      <form onsubmit="handleLogin(event)" class="form-grid" style="grid-template-columns:1fr;">
+        <div class="form-group">
+          <label for="loginEmail">Correo Electrónico *</label>
+          <input type="email" id="loginEmail" required autocomplete="username" placeholder="usuario@xtremebike.com" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Contraseña *</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <div class="form-group" style="margin-top:6px;">
+          <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%; justify-content:center;">🔐 Iniciar Sesión</button>
+        </div>
+      </form>
+      <p style="margin-top:14px; font-size:11.5px; color:var(--text-muted); text-align:center; line-height:1.4;">
+        Acceso restringido por perfil y rol en Supabase.<br>
+        <strong>Antonio Altuna G.</strong> • 04127294298 • altuna.g1@gmail.com
+      </p>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">XB</div>
+      <div>
+        <h1>XTREME BIKE</h1>
+        <span>Multi-Sala Pro</span>
+      </div>
+    </div>
+
+    <nav aria-label="Navegación principal">
+      <ul class="nav-list">
+        <li><button class="nav-btn active" onclick="navTo('dashboard', this)">📊 <span>Panel General</span></button></li>
+        <li><button class="nav-btn" onclick="navTo('salas', this)">🏛️ <span>Sedes & Salas</span></button></li>
+        <li><button class="nav-btn" onclick="navTo('participantes', this)">🚴 <span>Participantes</span></button></li>
+        <li><button class="nav-btn" onclick="navTo('horarios', this)">🕒 <span>Horarios & Turnos</span></button></li>
+        <li><button class="nav-btn" onclick="navTo('instructores', this)">🏅 <span>Instructores</span></button></li>
+        <li><button class="nav-btn" onclick="navTo('alquileres', this)">🏢 <span>Alquiler de Sala</span></button></li>
+        <li><button class="nav-btn" onclick="navTo('paquetes', this)">🎟️ <span>Paquetes & Precios</span></button></li>
+        <li><button class="nav-btn" onclick="navTo('eventos', this)">📅 <span>Eventos Especiales</span></button></li>
+      </ul>
+    </nav>
+
+    <div class="db-box">
+      <small id="userSessionLabel">👤 Usuario: —</small>
+      <div class="db-actions">
+        <button onclick="exportJSONBackup()" title="Descargar respaldo JSON completo">⬇ Respaldo</button>
+        <button onclick="exportCSV()" title="Descargar reporte CSV de participantes">📄 CSV</button>
+        <button onclick="logout()" style="flex:1 1 100%; background:#ffe5e8; color:#c1121f;" title="Cerrar sesión">🚪 Cerrar Sesión</button>
+      </div>
+      <span class="saved-indicator" id="savedIndicator">Sincronizado con Supabase</span>
+    </div>
+
+    <div class="dev-credit">
+      <strong>Antonio Altuna G.</strong><br>
+      04127294298 • altuna.g1@gmail.com
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">Panel General de Control</h2>
+        <p id="pageSub">Vista consolidada o filtrada por sede, ocupación de bicicletas y control financiero</p>
+      </div>
+      <div class="topbar-controls">
+        <div class="sala-selector-box">
+          <label for="globalSalaFilter">🏛️ Sala Activa:</label>
+          <select id="globalSalaFilter" onchange="renderViewsOnly()">
+            <option value="ALL">Todas las Salas (Consolidado)</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" id="btnManageAccess" style="display:none;" onclick="openAccessControlModal()">🔐 Accesos</button>
+        <div class="badge-sqlite" id="roleBadge">● Supabase Activo</div>
+      </div>
+    </div>
+
+    <!-- 1. DASHBOARD -->
+    <section id="sec-dashboard" class="section active" aria-labelledby="pageTitle">
+      <div class="kpi-grid" id="kpiContainer"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📈 Ingresos Recaudados por Sede</div>
+        </div>
+        <div id="ingresosChart" class="empty-state">Calculando…</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏛️ Nuestras Sedes y Salas Registradas</div>
+          <button class="btn btn-outline btn-sm" onclick="navTo('salas', document.querySelectorAll('.nav-btn')[1])">Configurar Salas</button>
+        </div>
+        <div class="cards-grid" id="dashSalasGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🕒 Horarios e Instructores por Sala</div>
+          <button class="btn btn-primary btn-sm" onclick="navTo('horarios', document.querySelectorAll('.nav-btn')[3])">Gestionar Horarios</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sala / Sede</th>
+                <th>Días</th>
+                <th>Horario</th>
+                <th>Clase / Nivel</th>
+                <th>Instructor Asignado</th>
+                <th>Ocupación</th>
+              </tr>
+            </thead>
+            <tbody id="dashHorariosBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📅 Próximos Eventos Especiales</div>
+          <button class="btn btn-green btn-sm" onclick="navTo('eventos', document.querySelectorAll('.nav-btn')[7])">Ver Todos los Eventos</button>
+        </div>
+        <div class="cards-grid" id="dashEventosGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🕓 Actividad Reciente (Audit Trail)</div>
+          <button class="btn btn-outline btn-sm" onclick="exportAuditCSV()" title="Exportar bitácora">⬇ Exportar bitácora</button>
+        </div>
+        <ul class="audit-list" id="auditList"></ul>
+      </div>
+    </section>
+
+    <!-- 2. SEDES Y SALAS -->
+    <section id="sec-salas" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏛️ Administración Multi-Sala (Pisos, Locales, Ciudades y Estados)</div>
+          <button class="btn btn-primary data-write-btn" onclick="openSalaModal()">+ Agregar Nueva Sala / Sede</button>
+        </div>
+        <div class="cards-grid" id="salasGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3. PARTICIPANTES -->
+    <section id="sec-participantes" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🚴 Control de Inscripciones y Paquetes de Participantes</div>
+          <div class="toolbar">
+            <input type="search" id="searchPart" placeholder="Buscar por nombre o cédula..." aria-label="Buscar participantes" oninput="debouncedRenderParticipantes()" />
+            <select id="filterPartStatus" aria-label="Filtrar por estado de pago" onchange="renderParticipantes()">
+              <option value="ALL">Todos los estados</option>
+              <option value="Pagado">Solvente / Pagado</option>
+              <option value="Pendiente">Pago Pendiente</option>
+            </select>
+            <button class="btn btn-primary data-write-btn" onclick="openParticipanteModal()">+ Inscribir Participante</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Participante</th>
+                <th>Sala Inscrita</th>
+                <th>Paquete Comprado</th>
+                <th>Horario Asignado</th>
+                <th>Clases Rest.</th>
+                <th>Pago / Monto</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="participantesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. HORARIOS -->
+    <section id="sec-horarios" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🕒 Horarios por Sala y Asignación de Instructores</div>
+          <div class="toolbar">
+            <button class="btn btn-primary data-write-btn" onclick="openHorarioModal()">+ Nuevo Bloque Horario</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sala / Ubicación</th>
+                <th>Días</th>
+                <th>Hora Inicio - Fin</th>
+                <th>Nombre / Modalidad</th>
+                <th>Instructor Asignado</th>
+                <th>Cupo / Inscritos</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="horariosBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. INSTRUCTORES -->
+    <section id="sec-instructores" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏅 Registro de Instructores (Una Sala o Multi-Sala)</div>
+          <div class="toolbar">
+            <select id="filterInstTipo" aria-label="Filtrar instructores" onchange="renderInstructores()">
+              <option value="ALL">Todos los instructores</option>
+              <option value="Academia">De la Academia</option>
+              <option value="Foráneo">Foráneos (Externos)</option>
+            </select>
+            <button class="btn btn-primary data-write-btn" onclick="openInstructorModal()">+ Registrar Instructor</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Instructor</th>
+                <th>Cédula / Contacto</th>
+                <th>Categoría</th>
+                <th>Cobertura de Salas</th>
+                <th>Especialidad</th>
+                <th>Modalidad / Tarifa Alquiler</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="instructoresBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ALQUILER DE SALA -->
+    <section id="sec-alquileres" class="section">
+      <div class="kpi-grid" id="alquilerKpis"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏢 Control de Alquiler de Sala a Instructores</div>
+          <div class="toolbar">
+            <button class="btn btn-green data-write-btn" onclick="openAlquilerModal()">+ Registrar Alquiler / Pago</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Sala Alquilada</th>
+                <th>Instructor</th>
+                <th>Horario / Turno</th>
+                <th>Concepto</th>
+                <th>Monto ($)</th>
+                <th>Estado Pago</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="alquileresBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PAQUETES -->
+    <section id="sec-paquetes" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎟️ Catálogo de Paquetes, Clases y Precios</div>
+          <button class="btn btn-primary data-write-btn" onclick="openPaqueteModal()">+ Crear Nuevo Paquete</button>
+        </div>
+        <div class="cards-grid" id="paquetesGrid"></div>
+      </div>
+    </section>
+
+    <!-- 8. EVENTOS ESPECIALES -->
+    <section id="sec-eventos" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📅 Calendario y Gestión de Eventos Especiales (Anticipos y Abonos)</div>
+          <button class="btn btn-primary data-write-btn" onclick="openEventoModal()">+ Crear Evento Especial</button>
+        </div>
+        <div class="cards-grid" id="eventosGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL UNIVERSAL -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Formulario</h3>
+        <button class="close-btn" onclick="closeModal()" aria-label="Cerrar ventana">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- CONFIRMACIÓN -->
+  <div class="confirm-backdrop" id="confirmBackdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
+    <div class="confirm-box">
+      <h3 id="confirmTitle">Confirmar acción</h3>
+      <p id="confirmMsg"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-outline" id="confirmCancel">Cancelar</button>
+        <button class="btn btn-danger" id="confirmOk">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite">Operación exitosa</div>
+
+  <script>
+    'use strict';
+
+    /* ============================================================
+       Xtreme Bike Studio Pro Multi-Sala - Supabase Cloud + Control de Acceso
+       Autor: Antonio Altuna G. | Tel: 04127294298 | Email: altuna.g1@gmail.com
+       ============================================================ */
+
+    const SB_CFG = Object.freeze({
+      url: 'https://owalvcgbbrzfhtgmnanh.supabase.co',
+      publishableKey: 'sb_publishable_Wc_r9dGUI00jszSQcTMvnw_yrmHOKIM'
+    });
+
+    const sb = window.supabase.createClient(SB_CFG.url, SB_CFG.publishableKey);
+
+    const TABLE_LABELS = Object.freeze({
+      salas: 'la sala',
+      participantes: 'el participante',
+      horarios: 'el horario',
+      instructores: 'el instructor',
+      alquileres_sala: 'el alquiler',
+      paquetes: 'el paquete',
+      eventos: 'el evento',
+      evento_participantes: 'el inscrito',
+      perfiles_acceso: 'el perfil de acceso'
+    });
+
+    const CASCADE_WARN = Object.freeze({
+      salas: ' Se eliminarán también sus horarios, participantes, eventos y alquileres asociados.',
+      instructores: ' Los horarios y eventos quedarán sin instructor asignado.',
+      paquetes: ' Los participantes conservarán su inscripción pero sin paquete asociado.',
+      horarios: ' Los participantes asignados quedarán con horario libre.',
+      eventos: ' Se eliminarán todos los inscritos y pagos de ese evento.'
+    });
+
+    const pageMeta = Object.freeze({
+      dashboard: ['Panel General de Control', 'Vista consolidada o filtrada por sede, ocupación de bicicletas y control financiero'],
+      salas: ['Sedes & Salas Multi-Ubicación', 'Gestión de salas, teléfonos, direcciones, correos, pisos, locales, ciudades y estados'],
+      participantes: ['Control de Participantes', 'Inscripciones por sala, paquetes activos, horarios fijos y control de asistencia'],
+      horarios: ['Horarios y Asignación de Sala', 'Bloques horarios por sede, cupos disponibles e instructores asignados'],
+      instructores: ['Gestión de Instructores', 'Instructores de planta o foráneos asignados a una sala o multi-sala'],
+      alquileres: ['Alquiler de Sala a Instructores', 'Registro de pagos y cánones por uso de salas para instructores externos'],
+      paquetes: ['Paquetes, Tarifas y Planes', 'Configuración de planes de clases, precios y vigencia'],
+      eventos: ['Eventos Especiales y Rodadas', 'Calendario de maratones, anticipos, abonos parciales, saldos pendientes e instructores']
+    });
+
+    const state = {
+      session: null,
+      profile: null,
+      salas: [],
+      paquetes: [],
+      instructores: [],
+      horarios: [],
+      participantes: [],
+      alquileres: [],
+      eventos: [],
+      eventoParticipantes: [],
+      auditLog: [],
+      perfilesAcceso: []
+    };
+
+    let confirmResolver = null;
+    let renderPartTimer = null;
+    let toastTimer = null;
+
+    const ESC_MAP = Object.freeze({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' });
+    function esc(v) {
+      return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function(c) { return ESC_MAP[c]; });
+    }
+    function num(v, fallback) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : (fallback === undefined ? 0 : fallback);
+    }
+    function money(v) {
+      return '$' + num(v).toFixed(2);
+    }
+    function $(id) {
+      return document.getElementById(id);
+    }
+    function todayISO() {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+    function must(ids) {
+      for (let i = 0; i < ids.length; i++) {
+        const el = $(ids[i]);
+        if (!el) continue;
+        if (!String(el.value).trim()) {
+          el.focus();
+          Toast.warn('Completa los campos obligatorios marcados con *');
+          return false;
+        }
+        if (el.type === 'number' && !Number.isFinite(Number(el.value))) {
+          el.focus();
+          Toast.warn('Revisa el valor numérico introducido');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    const Toast = {
+      show: function(msg, type) {
+        const t = $('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.className = 'toast show' + (type ? ' toast-' + type : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() { t.classList.remove('show'); }, 3600);
+      },
+      success: function(msg) { this.show(msg, 'success'); },
+      warn: function(msg) { this.show(msg, 'warn'); },
+      error: function(msg) { this.show(msg, 'error'); }
+    };
+
+    window.addEventListener('error', function(e) {
+      console.error('[XtremeBike]', e.error || e.message);
+      Toast.error('Ocurrió un error inesperado.');
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      console.error('[XtremeBike]', e.reason);
+      Toast.error('Error de comunicación con el servidor.');
+    });
+
+    function askConfirm(message, options) {
+      const o = options || {};
+      return new Promise(function(resolve) {
+        confirmResolver = resolve;
+        $('confirmTitle').textContent = o.title || 'Confirmar acción';
+        $('confirmMsg').textContent = message;
+        const ok = $('confirmOk');
+        ok.textContent = o.okLabel || 'Confirmar';
+        ok.className = 'btn ' + (o.danger === false ? 'btn-green' : 'btn-danger');
+        $('confirmBackdrop').classList.add('open');
+        ok.focus();
+      });
+    }
+    function closeConfirm(result) {
+      $('confirmBackdrop').classList.remove('open');
+      const resolve = confirmResolver;
+      confirmResolver = null;
+      if (resolve) resolve(result);
+    }
+
+    function canWrite() {
+      if (!state.profile || !state.profile.activo) return false;
+      return ['admin', 'encargado_sede', 'recepcion'].indexOf(state.profile.rol) !== -1;
+    }
+    function isAdmin() {
+      return !!(state.profile && state.profile.activo && state.profile.rol === 'admin');
+    }
+
+    function applyRoleUI() {
+      const writable = canWrite();
+      const admin = isAdmin();
+      document.querySelectorAll('.data-write-btn').forEach(function(btn) {
+        btn.disabled = !writable;
+      });
+      $('btnManageAccess').style.display = admin ? 'inline-flex' : 'none';
+
+      if (state.profile) {
+        const salaTxt = state.profile.sala_id ? 'Sala #' + state.profile.sala_id : 'Multi-Sede';
+        $('userSessionLabel').textContent = '👤 ' + state.profile.nombre + ' (' + state.profile.rol + ')';
+        $('roleBadge').textContent = '● ' + state.profile.rol.toUpperCase() + ' • ' + salaTxt;
+      } else if (state.session && state.session.user) {
+        $('userSessionLabel').textContent = '👤 ' + (state.session.user.email || 'Usuario');
+        $('roleBadge').textContent = '● SIN PERFIL ACTIVO';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = $('loginEmail').value.trim();
+      const password = $('loginPassword').value;
+      if (!email || !password) { Toast.warn('Ingresa correo y contraseña.'); return; }
+
+      $('loginBtn').disabled = true;
+      $('loginBtn').textContent = 'Verificando…';
+      try {
+        const res = await sb.auth.signInWithPassword({ email: email, password: password });
+        if (res.error) throw res.error;
+        state.session = res.data.session;
+        await bootAuthenticatedWorkspace();
+        Toast.success('Sesión iniciada correctamente');
+      } catch (err) {
+        Toast.error('Acceso denegado: ' + (err.message || 'Credenciales inválidas'));
+      } finally {
+        $('loginBtn').disabled = false;
+        $('loginBtn').textContent = '🔐 Iniciar Sesión';
+      }
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      state.session = null;
+      state.profile = null;
+      $('authScreen').classList.add('open');
+      Toast.success('Sesión cerrada');
+    }
+
+    async function loadProfile() {
+      const uid = state.session && state.session.user ? state.session.user.id : null;
+      if (!uid) { state.profile = null; return; }
+      const res = await sb.from('perfiles_acceso').select('*').eq('user_id', uid).maybeSingle();
+      if (res.error) throw res.error;
+      state.profile = res.data || null;
+    }
+
+    async function fetchAllTables() {
+      const results = await Promise.all([
+        sb.from('salas').select('*').order('id', { ascending: true }),
+        sb.from('paquetes').select('*').order('precio', { ascending: true }),
+        sb.from('instructores').select('*').order('id', { ascending: false }),
+        sb.from('horarios').select('*').order('id', { ascending: true }),
+        sb.from('participantes').select('*').order('id', { ascending: false }),
+        sb.from('alquileres_sala').select('*').order('fecha', { ascending: false }),
+        sb.from('eventos').select('*').order('fecha', { ascending: true }),
+        sb.from('evento_participantes').select('*').order('id', { ascending: false }),
+        sb.from('audit_log').select('*').order('id', { ascending: false }).limit(20)
+      ]);
+
+      const firstErr = results.find(function(r) { return r.error; });
+      if (firstErr) throw firstErr.error;
+
+      state.salas = results[0].data || [];
+      state.paquetes = results[1].data || [];
+      state.instructores = results[2].data || [];
+      state.horarios = results[3].data || [];
+      state.participantes = results[4].data || [];
+      state.alquileres = results[5].data || [];
+      state.eventos = results[6].data || [];
+      state.eventoParticipantes = results[7].data || [];
+      state.auditLog = results[8].data || [];
+
+      if (isAdmin()) {
+        const profRes = await sb.from('perfiles_acceso').select('*').order('creado_en', { ascending: false });
+        if (!profRes.error) state.perfilesAcceso = profRes.data || [];
+      }
+
+      const now = new Date();
+      $('savedIndicator').textContent = 'Sincronizado ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function writeAudit(accion, detalle, entidad) {
+      if (!state.profile || !state.profile.activo) return;
+      const actor = state.profile.nombre || (state.session && state.session.user && state.session.user.email) || 'usuario';
+      await sb.from('audit_log').insert({
+        fecha: new Date().toISOString(),
+        accion: accion,
+        detalle: String(detalle || '') + ' [' + actor + ']',
+        entidad: entidad || 'sistema'
+      });
+    }
+
+    async function sbInsert(table, payload, auditMeta) {
+      if (!canWrite()) { Toast.warn('Tu rol no tiene permiso para crear registros.'); return null; }
+      const res = await sb.from(table).insert(payload).select().single();
+      if (res.error) { Toast.error('Error al guardar: ' + res.error.message); return null; }
+      if (auditMeta) await writeAudit(auditMeta.accion, auditMeta.detalle, auditMeta.entidad || table);
+      await fetchAllTables();
+      return res.data;
+    }
+
+    async function sbUpdate(table, id, payload, auditMeta) {
+      if (!canWrite()) { Toast.warn('Tu rol no tiene permiso para editar registros.'); return null; }
+      const res = await sb.from(table).update(payload).eq('id', id).select().single();
+      if (res.error) { Toast.error('Error al actualizar: ' + res.error.message); return null; }
+      if (auditMeta) await writeAudit(auditMeta.accion, auditMeta.detalle, auditMeta.entidad || table);
+      await fetchAllTables();
+      return res.data;
+    }
+
+    function getActiveSalaFilter() {
+      if (state.profile && state.profile.rol !== 'admin' && state.profile.sala_id) {
+        return String(state.profile.sala_id);
+      }
+      return $('globalSalaFilter') ? $('globalSalaFilter').value : 'ALL';
+    }
+
+    function matchesSalaFilter(salaId) {
+      const f = getActiveSalaFilter();
+      if (f === 'ALL') return true;
+      return num(salaId) === num(f);
+    }
+
+    function populateGlobalSalaSelector() {
+      const sel = $('globalSalaFilter');
+      const lockedSala = (state.profile && state.profile.rol !== 'admin' && state.profile.sala_id) ? String(state.profile.sala_id) : null;
+      const current = lockedSala || sel.value;
+      const activas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+
+      if (lockedSala) {
+        const s = activas.find(function(x) { return String(x.id) === lockedSala; }) || state.salas.find(function(x) { return String(x.id) === lockedSala; });
+        sel.innerHTML = s
+          ? '<option value="' + esc(s.id) + '">' + esc(s.nombre) + ' (' + esc(s.piso_local || s.ciudad) + ')</option>'
+          : '<option value="' + esc(lockedSala) + '">Sala #' + esc(lockedSala) + '</option>';
+        sel.value = lockedSala;
+        sel.disabled = true;
+      } else {
+        sel.disabled = false;
+        sel.innerHTML = '<option value="ALL">Todas las Salas (' + activas.length + ')</option>' +
+          activas.map(function(s) {
+            return '<option value="' + esc(s.id) + '">' + esc(s.nombre) + ' (' + esc(s.piso_local || s.ciudad) + ')</option>';
+          }).join('');
+        if ([].slice.call(sel.options).some(function(o) { return o.value === current; })) sel.value = current;
+        else sel.value = 'ALL';
+      }
+    }
+
+    function navTo(secId, btn) {
+      const meta = pageMeta[secId];
+      if (!meta) return;
+      document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
+      document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+      const sec = $('sec-' + secId);
+      if (sec) sec.classList.add('active');
+      if (btn) btn.classList.add('active');
+      $('pageTitle').textContent = meta[0];
+      $('pageSub').textContent = meta[1];
+      renderViewsOnly();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderViewsOnly() {
+      applyRoleUI();
+      populateGlobalSalaSelector();
+      renderDashboard();
+      renderSalas();
+      renderParticipantes();
+      renderHorarios();
+      renderInstructores();
+      renderAlquileres();
+      renderPaquetes();
+      renderEventos();
+    }
+
+    async function refreshAll() {
+      await fetchAllTables();
+      renderViewsOnly();
+    }
+
+    function salaById(id) { return state.salas.find(function(s) { return num(s.id) === num(id); }) || null; }
+    function paqueteById(id) { return state.paquetes.find(function(p) { return num(p.id) === num(id); }) || null; }
+    function instructorById(id) { return state.instructores.find(function(i) { return num(i.id) === num(id); }) || null; }
+    function horarioById(id) { return state.horarios.find(function(h) { return num(h.id) === num(id); }) || null; }
+
+    function renderDashboard() {
+      const fAll = getActiveSalaFilter() === 'ALL';
+      const salasActivas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+      const salasVisibles = fAll ? salasActivas : state.salas.filter(function(s) { return matchesSalaFilter(s.id); });
+
+      const parts = state.participantes.filter(function(p) { return matchesSalaFilter(p.sala_id); });
+      const alqs = state.alquileres.filter(function(a) { return matchesSalaFilter(a.sala_id); });
+      const evs = state.eventos.filter(function(e) { return matchesSalaFilter(e.sala_id); });
+      const evIds = evs.map(function(e) { return num(e.id); });
+      const eps = state.eventoParticipantes.filter(function(ep) { return evIds.indexOf(num(ep.evento_id)) !== -1; });
+
+      const ingPaquetes = parts.reduce(function(acc, r) { return acc + num(r.monto_pagado); }, 0);
+      const ingAlquiler = alqs.filter(function(a) { return a.estado_pago === 'Pagado'; }).reduce(function(acc, r) { return acc + num(r.monto); }, 0);
+      const ingEventos = eps.reduce(function(acc, r) { return acc + num(r.monto_pagado); }, 0);
+      const totalIngresos = ingPaquetes + ingAlquiler + ingEventos;
+
+      $('kpiContainer').innerHTML = [
+        ['Sedes / Salas Activas', String(salasActivas.length), fAll ? 'Operación Multi-Sala' : 'Vista filtrada a 1 sala'],
+        ['Participantes Inscritos', String(parts.length), 'Con paquetes y horarios activos'],
+        ['Alquileres de Sala', money(ingAlquiler), 'Recaudado por uso de sala'],
+        ['Ingresos Recaudados', money(totalIngresos), 'Paquetes + Alquileres + Abonos Eventos']
+      ].map(function(k) {
+        return '<div class="kpi-card"><div class="kpi-title">' + esc(k[0]) + '</div><div class="kpi-value">' + esc(k[1]) + '</div><div class="kpi-sub">' + esc(k[2]) + '</div></div>';
+      }).join('');
+
+      const porSala = salasActivas.map(function(s) {
+        const sid = num(s.id);
+        const pSum = state.participantes.filter(function(x) { return num(x.sala_id) === sid; }).reduce(function(a, b) { return a + num(b.monto_pagado); }, 0);
+        const aSum = state.alquileres.filter(function(x) { return num(x.sala_id) === sid && x.estado_pago === 'Pagado'; }).reduce(function(a, b) { return a + num(b.monto); }, 0);
+        const eIds = state.eventos.filter(function(x) { return num(x.sala_id) === sid; }).map(function(x) { return num(x.id); });
+        const eSum = state.eventoParticipantes.filter(function(x) { return eIds.indexOf(num(x.evento_id)) !== -1; }).reduce(function(a, b) { return a + num(b.monto_pagado); }, 0);
+        return { id: sid, nombre: s.nombre, total: pSum + aSum + eSum };
+      }).sort(function(a, b) { return b.total - a.total; });
+
+      const max = Math.max.apply(null, [1].concat(porSala.map(function(r) { return num(r.total); })));
+      $('ingresosChart').innerHTML = porSala.length
+        ? porSala.map(function(r) {
+            return '<div class="bar-row"><span title="' + esc(r.nombre) + '">' + esc(r.nombre) + '</span>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + (num(r.total) / max * 100).toFixed(1) + '%"></div></div>' +
+              '<strong>' + esc(money(r.total)) + '</strong></div>';
+          }).join('')
+        : '<p class="empty-state">No hay sedes activas para mostrar.</p>';
+
+      $('dashSalasGrid').innerHTML = salasVisibles.map(function(s) {
+        return '<div class="item-box"><div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+            '<span class="pill pill-aqua">' + esc(s.ciudad) + ', ' + esc(s.estado) + '</span>' +
+            '<span class="pill pill-green">' + esc(s.capacidad_bicis) + ' bicis</span>' +
+          '</div>' +
+          '<h4 style="margin:8px 0 4px; font-size:16px;">' + esc(s.nombre) + '</h4>' +
+          '<p style="font-size:12.5px; color:var(--text-muted);">📍 ' + esc(s.direccion || '') + ' (' + esc(s.piso_local || 'Planta Baja') + ')</p>' +
+          '<p style="font-size:12px; color:var(--text-dark); margin-top:4px;">📞 ' + esc(s.telefonos || '-') + ' • ✉️ ' + esc(s.correo || '-') + '</p>' +
+        '</div></div>';
+      }).join('') || '<p class="empty-state">No hay salas registradas.</p>';
+
+      const horarios = state.horarios.filter(function(h) { return matchesSalaFilter(h.sala_id); });
+      $('dashHorariosBody').innerHTML = horarios.map(function(h) {
+        const sala = salaById(h.sala_id);
+        const inst = instructorById(h.instructor_id);
+        const inscritos = state.participantes.filter(function(p) { return num(p.horario_id) === num(h.id); }).length;
+        return '<tr>' +
+          '<td><span class="pill pill-aqua">' + esc(sala ? sala.nombre : '-') + '</span></td>' +
+          '<td><strong>' + esc(h.dias) + '</strong></td>' +
+          '<td>' + esc(h.hora_inicio) + ' - ' + esc(h.hora_fin) + '</td>' +
+          '<td>' + esc(h.nombre_clase) + '</td>' +
+          '<td>' + (inst ? esc(inst.nombre) + ' <small>(' + esc(inst.tipo) + ')</small>' : '<span style="color:#999">Sin asignar</span>') + '</td>' +
+          '<td><span class="pill pill-green">' + esc(inscritos) + ' / ' + esc(h.cupo_maximo) + ' bicis</span></td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="6">No hay horarios registrados para esta selección.</td></tr>';
+
+      const proximosEventos = evs.filter(function(ev) { return String(ev.fecha) >= todayISO(); }).slice(0, 3);
+      $('dashEventosGrid').innerHTML = proximosEventos.map(function(ev) {
+        const sala = salaById(ev.sala_id);
+        const inst = instructorById(ev.instructor_id);
+        const inscritos = state.eventoParticipantes.filter(function(ep) { return num(ep.evento_id) === num(ev.id); }).length;
+        return '<div class="item-box"><div>' +
+          '<div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
+            '<span class="pill pill-aqua">' + esc(ev.fecha) + ' • ' + esc(ev.hora) + '</span>' +
+            '<span class="pill pill-green">' + esc(sala ? sala.nombre : '') + '</span>' +
+          '</div>' +
+          '<h4 style="margin:10px 0 6px; font-size:16px;">' + esc(ev.titulo) + '</h4>' +
+          '<p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">' + esc(ev.descripcion || '') + '</p>' +
+        '</div><div style="font-size:12.5px; border-top:1px solid var(--border); padding-top:10px;">' +
+          '<strong>Instructor:</strong> ' + esc(inst ? inst.nombre : 'Por definir') + '<br>' +
+          '<strong>Cupos:</strong> ' + esc(inscritos) + ' / ' + esc(ev.cupo_maximo) + ' inscritos • <strong>Entrada:</strong> ' + esc(money(ev.precio_entrada)) +
+        '</div></div>';
+      }).join('') || '<p class="empty-state">No hay eventos próximos programados.</p>';
+
+      const audit = state.auditLog.slice(0, 6);
+      $('auditList').innerHTML = audit.map(function(a) {
+        return '<li><time datetime="' + esc(a.fecha) + '">' + esc(String(a.fecha).replace('T', ' ').slice(0, 16)) + '</time>' +
+          '<span><span class="accion">' + esc(a.accion) + '</span> — ' + esc(a.detalle || '') + '</span></li>';
+      }).join('') || '<li class="empty-state">Sin actividad registrada.</li>';
+    }
+
+    function renderSalas() {
+      const canEdit = canWrite();
+      $('salasGrid').innerHTML = state.salas.map(function(s) {
+        const totalPart = state.participantes.filter(function(p) { return num(p.sala_id) === num(s.id); }).length;
+        const totalHor = state.horarios.filter(function(h) { return num(h.sala_id) === num(s.id); }).length;
+        return '<div class="item-box"><div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+            '<span class="pill pill-aqua">📍 ' + esc(s.ciudad) + ', ' + esc(s.estado) + '</span>' +
+            (s.activa ? '<span class="pill pill-green">' + esc(s.capacidad_bicis) + ' bicicletas</span>' : '<span class="pill pill-danger">Inactiva</span>') +
+          '</div>' +
+          '<h3 style="margin:10px 0 6px; font-size:18px; color:var(--aqua-dark);">' + esc(s.nombre) + '</h3>' +
+          '<div style="font-size:13px; line-height:1.55; color:var(--text-dark); margin-bottom:12px;">' +
+            '<div><strong>🏢 Piso / Local:</strong> ' + esc(s.piso_local || 'No especificado') + '</div>' +
+            '<div><strong>🗺️ Dirección:</strong> ' + esc(s.direccion || 'No especificada') + '</div>' +
+            '<div><strong>📞 Teléfonos:</strong> ' + esc(s.telefonos || 'No registrado') + '</div>' +
+            '<div><strong>✉️ Correo:</strong> ' + esc(s.correo || 'No registrado') + '</div>' +
+          '</div>' +
+          '<div style="background:var(--white); padding:8px 10px; border-radius:8px; border:1px solid var(--border); font-size:12px; margin-bottom:12px;">' +
+            '<strong>Actividad:</strong> ' + esc(totalPart) + ' participantes • ' + esc(totalHor) + ' bloques horarios' +
+          '</div>' +
+        '</div><div style="display:flex; gap:8px;">' +
+          '<button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" ' + (!canEdit ? 'disabled' : '') + ' onclick="openSalaModal(' + esc(s.id) + ')">✏️ Editar Sala</button>' +
+          (s.activa
+            ? '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="deleteRecord(\'salas\', ' + esc(s.id) + ')" aria-label="Eliminar sala">🗑️</button>'
+            : '<button class="btn btn-green btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="reactivarSala(' + esc(s.id) + ')">↻ Activar</button>') +
+        '</div></div>';
+      }).join('') || '<p class="empty-state">No hay salas registradas.</p>';
+    }
+
+    function openSalaModal(id) {
+      const s = id ? (salaById(id) || {}) : {};
+      $('modalTitle').textContent = id ? 'Editar Sala / Sede' : 'Agregar Nueva Sala / Sede';
+      $('modalBody').innerHTML =
+        '<form onsubmit="saveSala(event, ' + (id || 'null') + ')" class="form-grid">' +
+          '<div class="form-group full"><label for="sNombre">Nombre de la Sala / Sede *</label>' +
+            '<input type="text" id="sNombre" required maxlength="120" value="' + esc(s.nombre || '') + '" /></div>' +
+          '<div class="form-group"><label for="sTel">Teléfonos *</label>' +
+            '<input type="text" id="sTel" required maxlength="120" value="' + esc(s.telefonos || '') + '" /></div>' +
+          '<div class="form-group"><label for="sCorreo">Correo Electrónico</label>' +
+            '<input type="email" id="sCorreo" maxlength="160" value="' + esc(s.correo || '') + '" /></div>' +
+          '<div class="form-group full"><label for="sDir">Dirección Exacta *</label>' +
+            '<input type="text" id="sDir" required maxlength="200" value="' + esc(s.direccion || '') + '" /></div>' +
+          '<div class="form-group"><label for="sPiso">Piso / Nivel / Local *</label>' +
+            '<input type="text" id="sPiso" required maxlength="80" value="' + esc(s.piso_local || '') + '" /></div>' +
+          '<div class="form-group"><label for="sCap">Capacidad de Bicicletas *</label>' +
+            '<input type="number" id="sCap" required min="1" max="999" value="' + esc(s.capacidad_bicis || 20) + '" /></div>' +
+          '<div class="form-group"><label for="sCiudad">Ciudad *</label>' +
+            '<input type="text" id="sCiudad" required maxlength="80" value="' + esc(s.ciudad || '') + '" /></div>' +
+          '<div class="form-group"><label for="sEstado">Estado *</label>' +
+            '<input type="text" id="sEstado" required maxlength="80" value="' + esc(s.estado || '') + '" /></div>' +
+          '<div class="form-group full" style="margin-top:8px;">' +
+            '<button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Guardar Sala / Sede</button></div>' +
+        '</form>';
+      openModal();
+    }
+
+    async function saveSala(e, id) {
+      e.preventDefault();
+      if (!must(['sNombre', 'sTel', 'sDir', 'sPiso', 'sCiudad', 'sEstado', 'sCap'])) return;
+      const cap = num($('sCap').value);
+      if (cap <= 0) { Toast.warn('La capacidad debe ser mayor a cero.'); return; }
+      const payload = {
+        nombre: $('sNombre').value.trim(),
+        telefonos: $('sTel').value.trim(),
+        correo: $('sCorreo').value.trim(),
+        direccion: $('sDir').value.trim(),
+        piso_local: $('sPiso').value.trim(),
+        ciudad: $('sCiudad').value.trim(),
+        estado: $('sEstado').value.trim(),
+        capacidad_bicis: cap,
+        activa: 1
+      };
+      const res = id
+        ? await sbUpdate('salas', id, payload, { accion: 'Editar sala', detalle: payload.nombre + ' (#' + id + ')' })
+        : await sbInsert('salas', payload, { accion: 'Crear sala', detalle: payload.nombre });
+      if (!res) return;
+      closeModal(); Toast.success('Sala guardada en Supabase'); renderViewsOnly();
+    }
+
+    async function reactivarSala(id) {
+      if (!await askConfirm('¿Reactivar esta sala?', { title: 'Reactivar sala', okLabel: 'Reactivar', danger: false })) return;
+      const res = await sbUpdate('salas', id, { activa: 1 }, { accion: 'Reactivar sala', detalle: '#' + id });
+      if (res) { Toast.success('Sala reactivada'); renderViewsOnly(); }
+    }
+
+    function debouncedRenderParticipantes() {
+      clearTimeout(renderPartTimer);
+      renderPartTimer = setTimeout(renderParticipantes, 180);
+    }
+
+    function renderParticipantes() {
+      const canEdit = canWrite();
+      const q = ($('searchPart') && $('searchPart').value ? $('searchPart').value : '').toLowerCase();
+      const st = ($('filterPartStatus') && $('filterPartStatus').value) || 'ALL';
+
+      const rows = state.participantes
+        .filter(function(r) { return matchesSalaFilter(r.sala_id); })
+        .filter(function(r) {
+          return (r.nombre || '').toLowerCase().indexOf(q) !== -1 || (r.cedula || '').toLowerCase().indexOf(q) !== -1;
+        })
+        .filter(function(r) { return st === 'ALL' || r.estado_pago === st; });
+
+      $('participantesBody').innerHTML = rows.map(function(r) {
+        const sala = salaById(r.sala_id);
+        const pk = paqueteById(r.paquete_id);
+        const h = horarioById(r.horario_id);
+        return '<tr>' +
+          '<td><strong>' + esc(r.nombre) + '</strong><br><small style="color:var(--text-muted)">' + esc(r.cedula || '-') + ' • ' + esc(r.telefono || '') + '</small></td>' +
+          '<td><span class="pill pill-aqua">' + esc(sala ? sala.nombre : 'Sin sala') + '</span></td>' +
+          '<td><span class="pill pill-green">' + esc(pk ? pk.nombre : 'Sin paquete') + '</span></td>' +
+          '<td>' + (h ? esc(h.dias) + ' (' + esc(h.hora_inicio) + ')<br><small>' + esc(h.nombre_clase) + '</small>' : 'Horario Libre') + '</td>' +
+          '<td><strong style="font-size:15px; color:' + (num(r.clases_restantes) <= 2 ? 'var(--danger)' : 'var(--green-main)') + '">' + esc(r.clases_restantes) + '</strong> clases ' +
+            '<button class="btn btn-outline btn-sm" style="margin-left:5px" ' + (!canEdit ? 'disabled' : '') + ' onclick="descontarClase(' + esc(r.id) + ')" title="Registrar asistencia (-1 clase)">-1</button></td>' +
+          '<td><span class="pill ' + (r.estado_pago === 'Pagado' ? 'pill-green' : 'pill-danger') + '">' + esc(r.estado_pago) + '</span><br>' +
+            '<small><strong>' + esc(money(r.monto_pagado)) + '</strong></small></td>' +
+          '<td><button class="btn btn-outline btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="openParticipanteModal(' + esc(r.id) + ')" aria-label="Editar participante">✏️</button> ' +
+            '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="deleteRecord(\'participantes\', ' + esc(r.id) + ')" aria-label="Eliminar participante">🗑️</button></td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="7">No se encontraron participantes.</td></tr>';
+    }
+
+    async function descontarClase(id) {
+      if (!canWrite()) { Toast.warn('Tu rol no tiene permiso para descontar clases.'); return; }
+      const res = await sb.rpc('descontar_clase_participante', { p_id: num(id) });
+      if (res.error) { Toast.warn(res.error.message || 'No se pudo descontar la clase.'); return; }
+      await writeAudit('Registrar asistencia', 'Participante #' + id + ' (-1 clase)', 'participantes');
+      await fetchAllTables();
+      Toast.success('Asistencia registrada (-1 clase)');
+      renderViewsOnly();
+    }
+
+    function openParticipanteModal(id) {
+      const p = id ? (state.participantes.find(function(x) { return num(x.id) === num(id); }) || {}) : {};
+      const salas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+      const defaultSala = p.sala_id || (getActiveSalaFilter() !== 'ALL' ? getActiveSalaFilter() : (salas[0] && salas[0].id || ''));
+
+      $('modalTitle').textContent = id ? 'Editar Participante' : 'Inscribir Nuevo Participante';
+      $('modalBody').innerHTML =
+        '<form onsubmit="saveParticipante(event, ' + (id || 'null') + ')" class="form-grid">' +
+          '<div class="form-group full"><label for="pSala">Sala / Sede de Inscripción *</label>' +
+            '<select id="pSala" required onchange="updateHorariosPorSalaModal()">' +
+              salas.map(function(s) {
+                return '<option value="' + esc(s.id) + '" ' + (String(defaultSala) === String(s.id) ? 'selected' : '') + '>' + esc(s.nombre) + ' (' + esc(s.piso_local || s.ciudad) + ')</option>';
+              }).join('') +
+            '</select></div>' +
+          '<div class="form-group full"><label for="pNombre">Nombre Completo *</label>' +
+            '<input type="text" id="pNombre" required maxlength="120" value="' + esc(p.nombre || '') + '" /></div>' +
+          '<div class="form-group"><label for="pCedula">Cédula / ID</label>' +
+            '<input type="text" id="pCedula" maxlength="30" value="' + esc(p.cedula || '') + '" /></div>' +
+          '<div class="form-group"><label for="pTelefono">Teléfono</label>' +
+            '<input type="tel" id="pTelefono" maxlength="40" value="' + esc(p.telefono || '') + '" /></div>' +
+          '<div class="form-group"><label for="pPaquete">Paquete Comprado *</label>' +
+            '<select id="pPaquete" required onchange="autoFillPaquete()"><option value="">-- Seleccionar --</option>' +
+              state.paquetes.map(function(pk) {
+                return '<option value="' + esc(pk.id) + '" data-clases="' + esc(pk.clases) + '" data-precio="' + esc(pk.precio) + '" ' + (String(p.paquete_id) === String(pk.id) ? 'selected' : '') + '>' + esc(pk.nombre) + ' (' + esc(money(pk.precio)) + ')</option>';
+              }).join('') +
+            '</select></div>' +
+          '<div class="form-group"><label for="pHorario">Horario Asignado</label><select id="pHorario"></select></div>' +
+          '<div class="form-group"><label for="pClases">Clases Disponibles *</label>' +
+            '<input type="number" id="pClases" required min="0" max="999" value="' + esc(p.clases_restantes !== undefined ? p.clases_restantes : 8) + '" /></div>' +
+          '<div class="form-group"><label for="pMonto">Monto Pagado ($)</label>' +
+            '<input type="number" step="0.01" min="0" id="pMonto" required value="' + esc(p.monto_pagado !== undefined ? p.monto_pagado : 0) + '" /></div>' +
+          '<div class="form-group"><label for="pEstado">Estado de Pago</label>' +
+            '<select id="pEstado">' +
+              '<option value="Pagado" ' + (p.estado_pago === 'Pagado' ? 'selected' : '') + '>Pagado / Solvente</option>' +
+              '<option value="Pendiente" ' + (p.estado_pago === 'Pendiente' ? 'selected' : '') + '>Pendiente / Abono</option>' +
+            '</select></div>' +
+          '<div class="form-group"><label for="pFecha">Fecha Inscripción</label>' +
+            '<input type="date" id="pFecha" value="' + esc(p.fecha_inscripcion || todayISO()) + '" /></div>' +
+          '<div class="form-group full" style="margin-top:8px;">' +
+            '<button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Guardar Inscripción</button></div>' +
+        '</form>';
+      openModal();
+      updateHorariosPorSalaModal(p.horario_id || '');
+    }
+
+    function updateHorariosPorSalaModal(selectedHor) {
+      const salaId = num($('pSala').value);
+      const horarios = state.horarios.filter(function(h) { return num(h.sala_id) === salaId; });
+      $('pHorario').innerHTML = '<option value="">-- Horario Flexible --</option>' +
+        horarios.map(function(h) {
+          return '<option value="' + esc(h.id) + '" ' + (String(selectedHor) === String(h.id) ? 'selected' : '') + '>' + esc(h.dias) + ' ' + esc(h.hora_inicio) + ' - ' + esc(h.nombre_clase) + '</option>';
+        }).join('');
+    }
+
+    function autoFillPaquete() {
+      const sel = $('pPaquete');
+      const opt = sel.options[sel.selectedIndex];
+      if (opt && opt.dataset.clases) {
+        $('pClases').value = opt.dataset.clases;
+        $('pMonto').value = opt.dataset.precio;
+      }
+    }
+
+    async function saveParticipante(e, id) {
+      e.preventDefault();
+      if (!must(['pSala', 'pNombre', 'pPaquete', 'pClases', 'pMonto'])) return;
+      const payload = {
+        sala_id: num($('pSala').value),
+        nombre: $('pNombre').value.trim(),
+        cedula: $('pCedula').value.trim(),
+        telefono: $('pTelefono').value.trim(),
+        paquete_id: $('pPaquete').value ? num($('pPaquete').value) : null,
+        horario_id: $('pHorario').value ? num($('pHorario').value) : null,
+        clases_restantes: num($('pClases').value),
+        monto_pagado: num($('pMonto').value),
+        estado_pago: $('pEstado').value,
+        fecha_inscripcion: $('pFecha').value
+      };
+      const res = id
+        ? await sbUpdate('participantes', id, payload, { accion: 'Editar participante', detalle: payload.nombre + ' (#' + id + ')' })
+        : await sbInsert('participantes', payload, { accion: 'Inscribir participante', detalle: payload.nombre });
+      if (!res) return;
+      closeModal(); Toast.success('Participante guardado en Supabase'); renderViewsOnly();
+    }
+
+    function renderHorarios() {
+      const canEdit = canWrite();
+      const rows = state.horarios.filter(function(h) { return matchesSalaFilter(h.sala_id); });
+      $('horariosBody').innerHTML = rows.map(function(h) {
+        const sala = salaById(h.sala_id);
+        const inst = instructorById(h.instructor_id);
+        const inscritos = state.participantes.filter(function(p) { return num(p.horario_id) === num(h.id); }).length;
+        return '<tr>' +
+          '<td><strong>' + esc(sala ? sala.nombre : '-') + '</strong><br><small style="color:var(--text-muted)">' + esc(sala ? sala.piso_local : '') + '</small></td>' +
+          '<td><strong>' + esc(h.dias) + '</strong></td>' +
+          '<td>' + esc(h.hora_inicio) + ' - ' + esc(h.hora_fin) + '</td>' +
+          '<td>' + esc(h.nombre_clase) + '</td>' +
+          '<td>' + (inst ? '<strong>' + esc(inst.nombre) + '</strong> <span class="pill ' + (inst.tipo === 'Foráneo' ? 'pill-warn' : 'pill-aqua') + '">' + esc(inst.tipo) + '</span>' : '<span style="color:#999">Sin instructor</span>') + '</td>' +
+          '<td><span class="pill pill-green">' + esc(inscritos) + ' / ' + esc(h.cupo_maximo) + ' bicis</span></td>' +
+          '<td><button class="btn btn-outline btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="openHorarioModal(' + esc(h.id) + ')" aria-label="Editar horario">✏️</button> ' +
+            '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="deleteRecord(\'horarios\', ' + esc(h.id) + ')" aria-label="Eliminar horario">🗑️</button></td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="7">No hay horarios creados para esta sala.</td></tr>';
+    }
+
+    function openHorarioModal(id) {
+      const h = id ? (state.horarios.find(function(x) { return num(x.id) === num(id); }) || {}) : {};
+      const salas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+      const defaultSala = h.sala_id || (getActiveSalaFilter() !== 'ALL' ? getActiveSalaFilter() : (salas[0] && salas[0].id || ''));
+
+      $('modalTitle').textContent = id ? 'Editar Horario' : 'Crear Nuevo Horario';
+      $('modalBody').innerHTML =
+        '<form onsubmit="saveHorario(event, ' + (id || 'null') + ')" class="form-grid">' +
+          '<div class="form-group full"><label for="hSala">Sala donde se imparte *</label>' +
+            '<select id="hSala" required onchange="updateInstructoresPorSalaModal()">' +
+              salas.map(function(s) {
+                return '<option value="' + esc(s.id) + '" ' + (String(defaultSala) === String(s.id) ? 'selected' : '') + '>' + esc(s.nombre) + ' (' + esc(s.piso_local || s.ciudad) + ')</option>';
+              }).join('') +
+            '</select></div>' +
+          '<div class="form-group full"><label for="hDias">Días de la Semana *</label>' +
+            '<input type="text" id="hDias" required maxlength="80" value="' + esc(h.dias || '') + '" /></div>' +
+          '<div class="form-group"><label for="hIni">Hora Inicio *</label>' +
+            '<input type="time" id="hIni" required value="' + esc(h.hora_inicio || '07:00') + '" /></div>' +
+          '<div class="form-group"><label for="hFin">Hora Fin *</label>' +
+            '<input type="time" id="hFin" required value="' + esc(h.hora_fin || '08:00') + '" /></div>' +
+          '<div class="form-group full"><label for="hClase">Nombre de la Sesión / Nivel *</label>' +
+            '<input type="text" id="hClase" required maxlength="120" value="' + esc(h.nombre_clase || '') + '" /></div>' +
+          '<div class="form-group"><label for="hCupo">Cupo Máximo (Bicicletas)</label>' +
+            '<input type="number" id="hCupo" required min="1" max="999" value="' + esc(h.cupo_maximo || 20) + '" /></div>' +
+          '<div class="form-group"><label for="hInst">Asignar Instructor (Habilitado en esta sala)</label><select id="hInst"></select></div>' +
+          '<div class="form-group full" style="margin-top:8px;">' +
+            '<button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Guardar Horario</button></div>' +
+        '</form>';
+      openModal();
+      updateInstructoresPorSalaModal(h.instructor_id || '');
+    }
+
+    function updateInstructoresPorSalaModal(selectedInst) {
+      const salaId = num($('hSala').value);
+      const insts = state.instructores.filter(function(i) {
+        return num(i.activo) === 1 && (num(i.multi_sala) === 1 || num(i.sala_id) === salaId);
+      });
+      $('hInst').innerHTML = '<option value="">-- Sin asignar --</option>' +
+        insts.map(function(i) {
+          return '<option value="' + esc(i.id) + '" ' + (String(selectedInst) === String(i.id) ? 'selected' : '') + '>' + esc(i.nombre) + ' (' + esc(i.tipo) + ' • ' + (num(i.multi_sala) === 1 ? 'Multi-Sala' : 'Sala Única') + ')</option>';
+        }).join('');
+    }
+
+    async function saveHorario(e, id) {
+      e.preventDefault();
+      if (!must(['hSala', 'hDias', 'hIni', 'hFin', 'hClase', 'hCupo'])) return;
+      if ($('hFin').value <= $('hIni').value) { Toast.warn('La hora de fin debe ser posterior a la de inicio.'); return; }
+      const payload = {
+        sala_id: num($('hSala').value),
+        dias: $('hDias').value.trim(),
+        hora_inicio: $('hIni').value,
+        hora_fin: $('hFin').value,
+        nombre_clase: $('hClase').value.trim(),
+        cupo_maximo: num($('hCupo').value),
+        instructor_id: $('hInst').value ? num($('hInst').value) : null
+      };
+      const res = id
+        ? await sbUpdate('horarios', id, payload, { accion: 'Editar horario', detalle: payload.nombre_clase + ' (#' + id + ')' })
+        : await sbInsert('horarios', payload, { accion: 'Crear horario', detalle: payload.nombre_clase });
+      if (!res) return;
+      closeModal(); Toast.success('Horario actualizado'); renderViewsOnly();
+    }
+
+    function renderInstructores() {
+      const canEdit = canWrite();
+      const f = ($('filterInstTipo') && $('filterInstTipo').value) || 'ALL';
+      const fSala = getActiveSalaFilter();
+
+      let rows = state.instructores.slice();
+      if (f !== 'ALL') rows = rows.filter(function(r) { return r.tipo === f; });
+      if (fSala !== 'ALL') rows = rows.filter(function(r) { return num(r.multi_sala) === 1 || num(r.sala_id) === num(fSala); });
+
+      $('instructoresBody').innerHTML = rows.map(function(i) {
+        const sala = salaById(i.sala_id);
+        return '<tr>' +
+          '<td><strong>' + esc(i.nombre) + '</strong></td>' +
+          '<td>' + esc(i.cedula || '-') + '<br><small>' + esc(i.telefono || '') + '</small></td>' +
+          '<td><span class="pill ' + (i.tipo === 'Foráneo' ? 'pill-warn' : 'pill-aqua') + '">' + esc(i.tipo) + '</span></td>' +
+          '<td>' + (num(i.multi_sala) === 1
+            ? '<span class="pill pill-green">🌐 Multi-Sala (Todas las sedes)</span>'
+            : '<span class="pill pill-aqua">🏛️ Solo: ' + esc(sala ? sala.nombre : 'Sala asignada') + '</span>') + '</td>' +
+          '<td>' + esc(i.especialidad || '-') + '</td>' +
+          '<td>' + (num(i.paga_alquiler) === 1 ? '<span class="pill pill-green">Alquiler: ' + esc(money(i.tarifa_alquiler)) + '/turno</span>' : 'Planta Academia') + '</td>' +
+          '<td><button class="btn btn-outline btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="openInstructorModal(' + esc(i.id) + ')" aria-label="Editar instructor">✏️</button> ' +
+            '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="deleteRecord(\'instructores\', ' + esc(i.id) + ')" aria-label="Eliminar instructor">🗑️</button></td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="7">No hay instructores registrados para este filtro.</td></tr>';
+    }
+
+    function openInstructorModal(id) {
+      const i = id ? (state.instructores.find(function(x) { return num(x.id) === num(id); }) || {}) : { multi_sala: 1 };
+      const salas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+      $('modalTitle').textContent = id ? 'Editar Instructor' : 'Registrar Instructor';
+      $('modalBody').innerHTML =
+        '<form onsubmit="saveInstructor(event, ' + (id || 'null') + ')" class="form-grid">' +
+          '<div class="form-group full"><label for="iNombre">Nombre Completo *</label>' +
+            '<input type="text" id="iNombre" required maxlength="120" value="' + esc(i.nombre || '') + '" /></div>' +
+          '<div class="form-group"><label for="iCedula">Cédula</label>' +
+            '<input type="text" id="iCedula" maxlength="30" value="' + esc(i.cedula || '') + '" /></div>' +
+          '<div class="form-group"><label for="iTelefono">Teléfono</label>' +
+            '<input type="tel" id="iTelefono" maxlength="40" value="' + esc(i.telefono || '') + '" /></div>' +
+          '<div class="form-group"><label for="iTipo">Tipo de Instructor *</label>' +
+            '<select id="iTipo"><option value="Academia" ' + (i.tipo === 'Academia' ? 'selected' : '') + '>De la Academia (Planta)</option>' +
+            '<option value="Foráneo" ' + (i.tipo === 'Foráneo' ? 'selected' : '') + '>Foráneo (Externo)</option></select></div>' +
+          '<div class="form-group"><label for="iEsp">Especialidad</label>' +
+            '<input type="text" id="iEsp" maxlength="120" value="' + esc(i.especialidad || '') + '" /></div>' +
+          '<div class="form-group"><label for="iMultiSala">Alcance de Salas *</label>' +
+            '<select id="iMultiSala" onchange="toggleSalaUnicaSelect()">' +
+              '<option value="1" ' + (num(i.multi_sala) === 1 ? 'selected' : '') + '>Multi-Sala (Da clases en varias salas)</option>' +
+              '<option value="0" ' + (num(i.multi_sala) === 0 ? 'selected' : '') + '>Una Sola Sala (Exclusivo)</option>' +
+            '</select></div>' +
+          '<div class="form-group" id="boxSalaUnica" style="display:' + (num(i.multi_sala) === 0 ? 'flex' : 'none') + '">' +
+            '<label for="iSalaId">Sala Asignada *</label><select id="iSalaId">' +
+              salas.map(function(s) {
+                return '<option value="' + esc(s.id) + '" ' + (String(i.sala_id) === String(s.id) ? 'selected' : '') + '>' + esc(s.nombre) + '</option>';
+              }).join('') +
+            '</select></div>' +
+          '<div class="form-group"><label for="iPaga">¿Paga Alquiler de Sala?</label>' +
+            '<select id="iPaga"><option value="0" ' + (!i.paga_alquiler ? 'selected' : '') + '>No (Instructor Academia)</option>' +
+            '<option value="1" ' + (i.paga_alquiler ? 'selected' : '') + '>Sí (Paga Alquiler)</option></select></div>' +
+          '<div class="form-group"><label for="iTarifa">Tarifa Base Alquiler ($)</label>' +
+            '<input type="number" step="0.01" min="0" id="iTarifa" value="' + esc(i.tarifa_alquiler || 0) + '" /></div>' +
+          '<div class="form-group full" style="margin-top:8px;">' +
+            '<button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Guardar Instructor</button></div>' +
+        '</form>';
+      openModal();
+    }
+
+    function toggleSalaUnicaSelect() {
+      $('boxSalaUnica').style.display = $('iMultiSala').value === '0' ? 'flex' : 'none';
+    }
+
+    async function saveInstructor(e, id) {
+      e.preventDefault();
+      if (!must(['iNombre', 'iTipo', 'iMultiSala'])) return;
+      const multi = num($('iMultiSala').value);
+      if (multi === 0 && !$('iSalaId').value) { Toast.warn('Selecciona la sala asignada.'); return; }
+      const payload = {
+        nombre: $('iNombre').value.trim(),
+        cedula: $('iCedula').value.trim(),
+        telefono: $('iTelefono').value.trim(),
+        tipo: $('iTipo').value,
+        especialidad: $('iEsp').value.trim(),
+        multi_sala: multi,
+        sala_id: multi === 0 ? num($('iSalaId').value) : null,
+        paga_alquiler: num($('iPaga').value),
+        tarifa_alquiler: num($('iTarifa').value),
+        activo: 1
+      };
+      const res = id
+        ? await sbUpdate('instructores', id, payload, { accion: 'Editar instructor', detalle: payload.nombre + ' (#' + id + ')' })
+        : await sbInsert('instructores', payload, { accion: 'Registrar instructor', detalle: payload.nombre });
+      if (!res) return;
+      closeModal(); Toast.success('Instructor guardado'); renderViewsOnly();
+    }
+
+    function renderAlquileres() {
+      const canEdit = canWrite();
+      const rows = state.alquileres.filter(function(a) { return matchesSalaFilter(a.sala_id); });
+      const pagado = rows.filter(function(a) { return a.estado_pago === 'Pagado'; }).reduce(function(acc, r) { return acc + num(r.monto); }, 0);
+      const pendiente = rows.filter(function(a) { return a.estado_pago === 'Pendiente'; }).reduce(function(acc, r) { return acc + num(r.monto); }, 0);
+
+      $('alquilerKpis').innerHTML =
+        '<div class="kpi-card"><div class="kpi-title">Alquileres Cobrados</div><div class="kpi-value">' + esc(money(pagado)) + '</div><div class="kpi-sub">Ingresos confirmados en caja</div></div>' +
+        '<div class="kpi-card"><div class="kpi-title">Alquileres Por Cobrar</div><div class="kpi-value" style="color:var(--danger)">' + esc(money(pendiente)) + '</div><div class="kpi-sub">Saldo pendiente de instructores</div></div>';
+
+      $('alquileresBody').innerHTML = rows.map(function(a) {
+        const sala = salaById(a.sala_id);
+        const inst = instructorById(a.instructor_id);
+        const h = horarioById(a.horario_id);
+        return '<tr>' +
+          '<td>' + esc(a.fecha) + '</td>' +
+          '<td><span class="pill pill-aqua">' + esc(sala ? sala.nombre : '-') + '</span></td>' +
+          '<td><strong>' + esc(inst ? inst.nombre : 'Instructor') + '</strong> <span class="pill pill-warn">' + esc(inst ? inst.tipo : 'Foráneo') + '</span></td>' +
+          '<td>' + (h ? esc(h.dias) + ' (' + esc(h.hora_inicio) + ')' : 'Turno Especial') + '</td>' +
+          '<td>' + esc(a.concepto || 'Alquiler de sala') + '</td>' +
+          '<td><strong>' + esc(money(a.monto)) + '</strong></td>' +
+          '<td><span class="pill ' + (a.estado_pago === 'Pagado' ? 'pill-green' : 'pill-danger') + '">' + esc(a.estado_pago) + '</span></td>' +
+          '<td>' + (a.estado_pago === 'Pendiente' ? '<button class="btn btn-green btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="marcarAlquilerPagado(' + esc(a.id) + ')">✔ Cobrar</button> ' : '') +
+            '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="deleteRecord(\'alquileres_sala\', ' + esc(a.id) + ')" aria-label="Eliminar alquiler">🗑️</button></td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="8">No hay registros de alquiler de sala.</td></tr>';
+    }
+
+    async function marcarAlquilerPagado(id) {
+      const res = await sbUpdate('alquileres_sala', id, { estado_pago: 'Pagado' }, { accion: 'Cobrar alquiler', detalle: 'Alquiler #' + id });
+      if (res) { Toast.success('Alquiler marcado como pagado'); renderViewsOnly(); }
+    }
+
+    function openAlquilerModal() {
+      const salas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+      const insts = state.instructores.filter(function(i) { return num(i.activo) === 1; });
+      const defaultSala = getActiveSalaFilter() !== 'ALL' ? getActiveSalaFilter() : (salas[0] && salas[0].id || '');
+
+      $('modalTitle').textContent = 'Registrar Alquiler de Sala';
+      $('modalBody').innerHTML =
+        '<form onsubmit="saveAlquiler(event)" class="form-grid">' +
+          '<div class="form-group full"><label for="aSala">Sala Alquilada *</label>' +
+            '<select id="aSala" required>' + salas.map(function(s) {
+              return '<option value="' + esc(s.id) + '" ' + (String(defaultSala) === String(s.id) ? 'selected' : '') + '>' + esc(s.nombre) + ' (' + esc(s.piso_local || s.ciudad) + ')</option>';
+            }).join('') + '</select></div>' +
+          '<div class="form-group full"><label for="aInst">Instructor que Alquila *</label>' +
+            '<select id="aInst" required onchange="aplicarTarifaAlquiler()"><option value="">-- Seleccionar Instructor --</option>' +
+              insts.map(function(i) {
+                return '<option value="' + esc(i.id) + '" data-tarifa="' + esc(i.tarifa_alquiler) + '">' + esc(i.nombre) + ' (' + esc(i.tipo) + ')</option>';
+              }).join('') + '</select></div>' +
+          '<div class="form-group"><label for="aHorario">Horario Asociado</label>' +
+            '<select id="aHorario"><option value="">-- Bloque Adicional / Libre --</option>' +
+              state.horarios.map(function(h) {
+                return '<option value="' + esc(h.id) + '">' + esc(h.dias) + ' ' + esc(h.hora_inicio) + '</option>';
+              }).join('') + '</select></div>' +
+          '<div class="form-group"><label for="aFecha">Fecha *</label>' +
+            '<input type="date" id="aFecha" required value="' + todayISO() + '" /></div>' +
+          '<div class="form-group full"><label for="aConcepto">Concepto</label>' +
+            '<input type="text" id="aConcepto" maxlength="200" value="Alquiler de Sala Xtreme Bike (1 Turno)" /></div>' +
+          '<div class="form-group"><label for="aMonto">Monto Alquiler ($) *</label>' +
+            '<input type="number" step="0.01" min="0" id="aMonto" required value="15.00" /></div>' +
+          '<div class="form-group"><label for="aEstado">Estado de Pago</label>' +
+            '<select id="aEstado"><option value="Pagado">Pagado</option><option value="Pendiente">Pendiente</option></select></div>' +
+          '<div class="form-group full" style="margin-top:8px;">' +
+            '<button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">Registrar Alquiler</button></div>' +
+        '</form>';
+      openModal();
+    }
+
+    function aplicarTarifaAlquiler() {
+      const opt = $('aInst').options[$('aInst').selectedIndex];
+      if (opt && Number(opt.dataset.tarifa) > 0) $('aMonto').value = opt.dataset.tarifa;
+    }
+
+    async function saveAlquiler(e) {
+      e.preventDefault();
+      if (!must(['aSala', 'aInst', 'aFecha', 'aMonto'])) return;
+      const payload = {
+        sala_id: num($('aSala').value),
+        instructor_id: num($('aInst').value),
+        horario_id: $('aHorario').value ? num($('aHorario').value) : null,
+        fecha: $('aFecha').value,
+        concepto: $('aConcepto').value.trim(),
+        monto: num($('aMonto').value),
+        estado_pago: $('aEstado').value
+      };
+      const res = await sbInsert('alquileres_sala', payload, { accion: 'Registrar alquiler', detalle: money(payload.monto) + ' — ' + payload.concepto });
+      if (!res) return;
+      closeModal(); Toast.success('Alquiler registrado'); renderViewsOnly();
+    }
+
+    function renderPaquetes() {
+      const canEdit = canWrite();
+      $('paquetesGrid').innerHTML = state.paquetes.map(function(pk) {
+        return '<div class="item-box"><div>' +
+          '<span class="pill pill-aqua">' + esc(pk.clases) + ' Clase(s) • Vigencia ' + esc(pk.dias_vigencia) + ' días</span>' +
+          '<h3 style="margin-top:10px; font-size:18px;">' + esc(pk.nombre) + '</h3>' +
+          '<div class="price-tag">' + esc(money(pk.precio)) + '</div>' +
+          '<p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">' + esc(pk.descripcion || '') + '</p>' +
+        '</div><div style="display:flex; gap:8px;">' +
+          '<button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" ' + (!canEdit ? 'disabled' : '') + ' onclick="openPaqueteModal(' + esc(pk.id) + ')">✏️ Editar</button>' +
+          '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="deleteRecord(\'paquetes\', ' + esc(pk.id) + ')" aria-label="Eliminar paquete">🗑️</button>' +
+        '</div></div>';
+      }).join('') || '<p class="empty-state">No hay paquetes creados.</p>';
+    }
+
+    function openPaqueteModal(id) {
+      const pk = id ? (state.paquetes.find(function(x) { return num(x.id) === num(id); }) || {}) : {};
+      $('modalTitle').textContent = id ? 'Editar Paquete' : 'Crear Nuevo Paquete';
+      $('modalBody').innerHTML =
+        '<form onsubmit="savePaquete(event, ' + (id || 'null') + ')" class="form-grid">' +
+          '<div class="form-group full"><label for="pkNombre">Nombre del Paquete *</label>' +
+            '<input type="text" id="pkNombre" required maxlength="120" value="' + esc(pk.nombre || '') + '" /></div>' +
+          '<div class="form-group"><label for="pkClases">Cantidad de Clases *</label>' +
+            '<input type="number" id="pkClases" required min="1" max="999" value="' + esc(pk.clases || 8) + '" /></div>' +
+          '<div class="form-group"><label for="pkPrecio">Precio ($) *</label>' +
+            '<input type="number" step="0.01" min="0" id="pkPrecio" required value="' + esc(pk.precio || 25) + '" /></div>' +
+          '<div class="form-group full"><label for="pkDias">Días de Vigencia</label>' +
+            '<input type="number" id="pkDias" min="1" max="3650" value="' + esc(pk.dias_vigencia || 30) + '" /></div>' +
+          '<div class="form-group full"><label for="pkDesc">Descripción / Beneficios</label>' +
+            '<textarea id="pkDesc" rows="2" maxlength="500">' + esc(pk.descripcion || '') + '</textarea></div>' +
+          '<div class="form-group full" style="margin-top:8px;">' +
+            '<button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Guardar Paquete</button></div>' +
+        '</form>';
+      openModal();
+    }
+
+    async function savePaquete(e, id) {
+      e.preventDefault();
+      if (!must(['pkNombre', 'pkClases', 'pkPrecio'])) return;
+      const payload = {
+        nombre: $('pkNombre').value.trim(),
+        clases: num($('pkClases').value),
+        precio: num($('pkPrecio').value),
+        dias_vigencia: num($('pkDias').value, 30),
+        descripcion: $('pkDesc').value.trim()
+      };
+      const res = id
+        ? await sbUpdate('paquetes', id, payload, { accion: 'Editar paquete', detalle: payload.nombre + ' (#' + id + ')' })
+        : await sbInsert('paquetes', payload, { accion: 'Crear paquete', detalle: payload.nombre });
+      if (!res) return;
+      closeModal(); Toast.success('Paquete guardado'); renderViewsOnly();
+    }
+
+    function renderEventos() {
+      const canEdit = canWrite();
+      const eventos = state.eventos.filter(function(e) { return matchesSalaFilter(e.sala_id); });
+
+      $('eventosGrid').innerHTML = eventos.map(function(ev) {
+        const sala = salaById(ev.sala_id);
+        const inst = instructorById(ev.instructor_id);
+        const lista = state.eventoParticipantes.filter(function(ep) { return num(ep.evento_id) === num(ev.id); });
+        const recaudado = lista.reduce(function(a, b) { return a + num(b.monto_pagado); }, 0);
+        const porCobrar = lista.reduce(function(a, b) { return a + Math.max(0, num(b.total_pagar || ev.precio_entrada) - num(b.monto_pagado)); }, 0);
+
+        return '<div class="item-box"><div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
+            '<span class="pill pill-aqua">📅 ' + esc(ev.fecha) + ' • ' + esc(ev.hora) + '</span>' +
+            '<span class="pill pill-green">' + esc(money(ev.precio_entrada)) + ' / cupo</span>' +
+          '</div>' +
+          '<div style="margin-top:6px;"><span class="pill pill-warn">🏛️ ' + esc(sala ? sala.nombre : 'Sala') + '</span></div>' +
+          '<h3 style="margin:8px 0 6px; font-size:17px;">' + esc(ev.titulo) + '</h3>' +
+          '<p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">' + esc(ev.descripcion || '') + '</p>' +
+          '<div style="background:var(--white); padding:10px; border-radius:8px; font-size:12.5px; border:1px solid var(--border); margin-bottom:12px; line-height:1.5;">' +
+            '<div><strong>🏅 Instructor:</strong> ' + esc(inst ? inst.nombre : 'Por asignar') + '</div>' +
+            '<div><strong>🚴 Aforo:</strong> ' + esc(lista.length) + ' / ' + esc(ev.cupo_maximo) + ' participantes</div>' +
+            '<div><strong>💵 Abonado / Recaudado:</strong> <span style="color:var(--green-main); font-weight:700;">' + esc(money(recaudado)) + '</span></div>' +
+            '<div><strong>⏳ Saldo Restante por Cobrar:</strong> <span style="color:' + (porCobrar > 0 ? 'var(--danger)' : 'var(--green-main)') + '; font-weight:700;">' + esc(money(porCobrar)) + '</span></div>' +
+          '</div>' +
+        '</div><div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+          '<button class="btn btn-green btn-sm" style="flex:1; justify-content:center;" onclick="openEventoParticipantesModal(' + esc(ev.id) + ')">👥 Participantes & Pagos (' + esc(lista.length) + ')</button>' +
+          '<button class="btn btn-outline btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="openEventoModal(' + esc(ev.id) + ')" aria-label="Editar evento">✏️</button>' +
+          '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="deleteRecord(\'eventos\', ' + esc(ev.id) + ')" aria-label="Eliminar evento">🗑️</button>' +
+        '</div></div>';
+      }).join('') || '<p class="empty-state">No hay eventos especiales creados para esta sala.</p>';
+    }
+
+    function openEventoModal(id) {
+      const ev = id ? (state.eventos.find(function(x) { return num(x.id) === num(id); }) || {}) : {};
+      const salas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+      const insts = state.instructores.filter(function(i) { return num(i.activo) === 1; });
+      const defaultSala = ev.sala_id || (getActiveSalaFilter() !== 'ALL' ? getActiveSalaFilter() : (salas[0] && salas[0].id || ''));
+
+      $('modalTitle').textContent = id ? 'Editar Evento Especial' : 'Crear Evento Especial';
+      $('modalBody').innerHTML =
+        '<form onsubmit="saveEvento(event, ' + (id || 'null') + ')" class="form-grid">' +
+          '<div class="form-group full"><label for="evSala">Sala donde se realizará el Evento *</label>' +
+            '<select id="evSala" required>' + salas.map(function(s) {
+              return '<option value="' + esc(s.id) + '" ' + (String(defaultSala) === String(s.id) ? 'selected' : '') + '>' + esc(s.nombre) + ' (' + esc(s.piso_local || s.ciudad) + ')</option>';
+            }).join('') + '</select></div>' +
+          '<div class="form-group full"><label for="evTitulo">Título del Evento *</label>' +
+            '<input type="text" id="evTitulo" required maxlength="140" value="' + esc(ev.titulo || '') + '" /></div>' +
+          '<div class="form-group"><label for="evFecha">Fecha *</label>' +
+            '<input type="date" id="evFecha" required value="' + esc(ev.fecha || todayISO()) + '" /></div>' +
+          '<div class="form-group"><label for="evHora">Hora *</label>' +
+            '<input type="time" id="evHora" required value="' + esc(ev.hora || '18:00') + '" /></div>' +
+          '<div class="form-group"><label for="evCupo">Cupo Máximo</label>' +
+            '<input type="number" id="evCupo" required min="1" max="9999" value="' + esc(ev.cupo_maximo || 25) + '" /></div>' +
+          '<div class="form-group"><label for="evPrecio">Precio Entrada ($)</label>' +
+            '<input type="number" step="0.01" min="0" id="evPrecio" required value="' + esc(ev.precio_entrada || 10) + '" /></div>' +
+          '<div class="form-group full"><label for="evInst">Instructor Principal / Invitado</label>' +
+            '<select id="evInst"><option value="">-- Por definir --</option>' +
+              insts.map(function(i) {
+                return '<option value="' + esc(i.id) + '" ' + (String(ev.instructor_id) === String(i.id) ? 'selected' : '') + '>' + esc(i.nombre) + ' (' + esc(i.tipo) + ')</option>';
+              }).join('') + '</select></div>' +
+          '<div class="form-group full"><label for="evDesc">Descripción / Temática</label>' +
+            '<textarea id="evDesc" rows="2" maxlength="500">' + esc(ev.descripcion || '') + '</textarea></div>' +
+          '<div class="form-group full" style="margin-top:8px;">' +
+            '<button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Guardar Evento</button></div>' +
+        '</form>';
+      openModal();
+    }
+
+    async function saveEvento(e, id) {
+      e.preventDefault();
+      if (!must(['evSala', 'evTitulo', 'evFecha', 'evHora', 'evCupo', 'evPrecio'])) return;
+      const payload = {
+        sala_id: num($('evSala').value),
+        titulo: $('evTitulo').value.trim(),
+        fecha: $('evFecha').value,
+        hora: $('evHora').value,
+        cupo_maximo: num($('evCupo').value),
+        precio_entrada: num($('evPrecio').value),
+        instructor_id: $('evInst').value ? num($('evInst').value) : null,
+        descripcion: $('evDesc').value.trim()
+      };
+      const res = id
+        ? await sbUpdate('eventos', id, payload, { accion: 'Editar evento', detalle: payload.titulo + ' (#' + id + ')' })
+        : await sbInsert('eventos', payload, { accion: 'Crear evento', detalle: payload.titulo });
+      if (!res) return;
+      closeModal(); Toast.success('Evento guardado'); renderViewsOnly();
+    }
+
+    function openEventoParticipantesModal(eventoId) {
+      const ev = state.eventos.find(function(x) { return num(x.id) === num(eventoId); });
+      if (!ev) { Toast.error('El evento ya no existe.'); return; }
+      const canEdit = canWrite();
+      const lista = state.eventoParticipantes.filter(function(ep) { return num(ep.evento_id) === num(eventoId); });
+
+      $('modalTitle').textContent = 'Inscritos & Pagos: ' + ev.titulo;
+      $('modalBody').innerHTML =
+        (canEdit
+          ? '<form onsubmit="addEventoParticipante(event, ' + esc(eventoId) + ')" class="form-grid" style="background:var(--aqua-soft); padding:14px; border-radius:12px; margin-bottom:16px; border:1px solid var(--aqua-light);">' +
+              '<div class="form-group"><label for="epNombre">Nombre Participante *</label>' +
+                '<input type="text" id="epNombre" required maxlength="120" placeholder="Nombre y Apellido" /></div>' +
+              '<div class="form-group"><label for="epTel">Teléfono</label>' +
+                '<input type="tel" id="epTel" maxlength="40" placeholder="0412-0000000" /></div>' +
+              '<div class="form-group"><label for="epTotal">Total a Pagar ($)</label>' +
+                '<input type="number" step="0.01" min="0" id="epTotal" required value="' + esc(ev.precio_entrada) + '" oninput="calcNuevoRestante()" /></div>' +
+              '<div class="form-group"><label for="epAbono">Anticipo / Pago Inicial ($)</label>' +
+                '<input type="number" step="0.01" min="0" id="epAbono" required value="' + esc(ev.precio_entrada) + '" oninput="calcNuevoRestante()" /></div>' +
+              '<div class="form-group"><label for="epRestantePreview">Restante Calculado</label>' +
+                '<input type="text" id="epRestantePreview" readonly value="$0.00 (Pagado Completo)" style="background:#eef9f2; font-weight:700; color:var(--green-main);" /></div>' +
+              '<div class="form-group"><label for="epNota">Nota / Referencia de Pago</label>' +
+                '<input type="text" id="epNota" maxlength="200" placeholder="Ej: Pago Móvil / Efectivo" /></div>' +
+              '<div class="form-group full">' +
+                '<button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">+ Inscribir en el Evento</button></div>' +
+            '</form>'
+          : '') +
+        '<div class="table-wrap"><table><thead><tr>' +
+          '<th>Participante</th><th>Total</th><th>Abonado</th><th>Resta</th><th>Estado</th><th>Acciones</th>' +
+        '</tr></thead><tbody>' +
+        lista.map(function(item) {
+          const total = num(item.total_pagar || ev.precio_entrada);
+          const pagado = num(item.monto_pagado || 0);
+          const resta = Math.max(0, total - pagado);
+          const pct = total > 0 ? Math.min(100, (pagado / total) * 100) : 100;
+          const badgeClass = resta === 0 ? 'pill-green' : (pagado > 0 ? 'pill-warn' : 'pill-danger');
+          const badgeText = resta === 0 ? 'Pagado' : (pagado > 0 ? 'Anticipo' : 'Pendiente');
+          return '<tr>' +
+            '<td><strong>' + esc(item.nombre_participante) + '</strong><br>' +
+              '<small style="color:var(--text-muted)">' + esc(item.telefono || '') + (item.notas_pago ? ' • ' + esc(item.notas_pago) : '') + '</small>' +
+              '<div class="prog-bar"><div class="prog-fill" style="width:' + pct.toFixed(1) + '%"></div></div></td>' +
+            '<td>' + esc(money(total)) + '</td>' +
+            '<td style="color:var(--green-main); font-weight:700;">' + esc(money(pagado)) + '</td>' +
+            '<td style="color:' + (resta > 0 ? 'var(--danger)' : 'var(--green-main)') + '; font-weight:700;">' + esc(money(resta)) + '</td>' +
+            '<td><span class="pill ' + badgeClass + '">' + badgeText + '</span></td>' +
+            '<td style="white-space:nowrap;">' +
+              '<button class="btn btn-outline btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="openEditarPagoEventoModal(' + esc(item.id) + ', ' + esc(eventoId) + ')">💵 Abonar / Editar</button> ' +
+              '<button class="btn btn-danger btn-sm" ' + (!canEdit ? 'disabled' : '') + ' onclick="removeEventoPart(' + esc(item.id) + ', ' + esc(eventoId) + ')">✕</button>' +
+            '</td></tr>';
+        }).join('') || '<tr><td colspan="6">Aún no hay inscritos en este evento.</td></tr>' +
+        '</tbody></table></div>';
+      openModal();
+      if (canEdit) calcNuevoRestante();
+    }
+
+    function calcNuevoRestante() {
+      const tot = num($('epTotal').value);
+      const abo = num($('epAbono').value);
+      const res = Math.max(0, tot - abo);
+      const prev = $('epRestantePreview');
+      if (!prev) return;
+      if (res === 0) { prev.value = '$0.00 (Pagado Completo)'; prev.style.color = 'var(--green-main)'; }
+      else if (abo > 0) { prev.value = 'Resta: ' + money(res) + ' (Anticipo)'; prev.style.color = 'var(--warning)'; }
+      else { prev.value = 'Resta: ' + money(res) + ' (Pendiente)'; prev.style.color = 'var(--danger)'; }
+    }
+
+    async function addEventoParticipante(e, eventoId) {
+      e.preventDefault();
+      if (!must(['epNombre', 'epTotal', 'epAbono'])) return;
+      const total = num($('epTotal').value);
+      const abonado = num($('epAbono').value);
+      if (abonado > total) { Toast.warn('El anticipo no puede superar el total a pagar.'); return; }
+      const resta = Math.max(0, total - abonado);
+      const estado = resta === 0 ? 'Pagado' : (abonado > 0 ? 'Anticipo' : 'Pendiente');
+
+      const res = await sbInsert('evento_participantes', {
+        evento_id: num(eventoId),
+        nombre_participante: $('epNombre').value.trim(),
+        telefono: $('epTel').value.trim(),
+        total_pagar: total,
+        monto_pagado: abonado,
+        estado_pago: estado,
+        notas_pago: $('epNota').value.trim()
+      }, { accion: 'Inscribir en evento', detalle: $('epNombre').value.trim() + ' — ' + money(abonado) });
+      if (!res) return;
+      Toast.success('Participante registrado en el evento');
+      renderViewsOnly();
+      openEventoParticipantesModal(eventoId);
+    }
+
+    function openEditarPagoEventoModal(epId, eventoId) {
+      const item = state.eventoParticipantes.find(function(x) { return num(x.id) === num(epId); });
+      if (!item) { Toast.error('El inscrito ya no existe.'); return; }
+      const total = num(item.total_pagar || 0);
+      const pagado = num(item.monto_pagado || 0);
+      const resta = Math.max(0, total - pagado);
+
+      $('modalTitle').textContent = 'Gestionar Pagos: ' + item.nombre_participante;
+      $('modalBody').innerHTML =
+        '<div style="background:var(--green-soft); padding:14px; border-radius:10px; border:1px solid var(--border); margin-bottom:16px; display:grid; grid-template-columns:repeat(3,1fr); text-align:center; gap:8px;">' +
+          '<div><small>Total Evento</small><div style="font-size:18px; font-weight:800;">' + esc(money(total)) + '</div></div>' +
+          '<div><small>Abonado Actual</small><div style="font-size:18px; font-weight:800; color:var(--green-main);">' + esc(money(pagado)) + '</div></div>' +
+          '<div><small>Saldo Restante</small><div style="font-size:18px; font-weight:800; color:' + (resta > 0 ? 'var(--danger)' : 'var(--green-main)') + ';">' + esc(money(resta)) + '</div></div>' +
+        '</div>' +
+        '<form onsubmit="procesarAbonoEvento(event, ' + esc(epId) + ', ' + esc(eventoId) + ')" class="form-grid">' +
+          '<div class="form-group"><label for="addAbonoMonto">Sumar Nuevo Abono ($) *</label>' +
+            '<input type="number" step="0.01" id="addAbonoMonto" min="0" max="' + esc(resta.toFixed(2)) + '" value="' + esc(resta.toFixed(2)) + '" required /></div>' +
+          '<div class="form-group"><label for="editTotalMonto">O ajustar Total a Pagar ($)</label>' +
+            '<input type="number" step="0.01" min="0" id="editTotalMonto" value="' + esc(total.toFixed(2)) + '" required /></div>' +
+          '<div class="form-group full"><label for="editNotaPago">Historial / Nota del Nuevo Pago</label>' +
+            '<input type="text" id="editNotaPago" maxlength="300" value="' + esc(item.notas_pago || '') + '" /></div>' +
+          '<div class="form-group full" style="display:flex; gap:8px; margin-top:6px;">' +
+            '<button type="button" class="btn btn-outline" onclick="openEventoParticipantesModal(' + esc(eventoId) + ')">← Volver</button>' +
+            '<button type="submit" class="btn btn-green" style="flex:1; justify-content:center;">💾 Registrar Abono / Actualizar Pago</button>' +
+          '</div>' +
+        '</form>';
+      openModal();
+    }
+
+    async function procesarAbonoEvento(e, epId, eventoId) {
+      e.preventDefault();
+      const item = state.eventoParticipantes.find(function(x) { return num(x.id) === num(epId); });
+      if (!item) { Toast.error('El inscrito ya no existe.'); return; }
+      const nuevoTotal = num($('editTotalMonto').value);
+      const abonoExtra = num($('addAbonoMonto').value);
+      if (abonoExtra < 0 || nuevoTotal < 0) { Toast.warn('Los montos no pueden ser negativos.'); return; }
+      const nuevoPagado = Math.min(nuevoTotal, num(item.monto_pagado || 0) + abonoExtra);
+      const resta = Math.max(0, nuevoTotal - nuevoPagado);
+      const estado = resta === 0 ? 'Pagado' : (nuevoPagado > 0 ? 'Anticipo' : 'Pendiente');
+
+      const res = await sbUpdate('evento_participantes', epId, {
+        total_pagar: nuevoTotal,
+        monto_pagado: nuevoPagado,
+        estado_pago: estado,
+        notas_pago: $('editNotaPago').value.trim()
+      }, { accion: 'Registrar abono', detalle: 'Inscrito #' + epId + ' +' + money(abonoExtra) });
+      if (!res) return;
+      Toast.success(resta === 0 ? '¡Pago completado al 100%!' : 'Abono registrado. Resta ' + money(resta));
+      renderViewsOnly();
+      openEventoParticipantesModal(eventoId);
+    }
+
+    async function removeEventoPart(id, eventoId) {
+      if (!canWrite()) return;
+      const res = await sb.from('evento_participantes').delete().eq('id', num(id));
+      if (res.error) { Toast.error('Error al eliminar: ' + res.error.message); return; }
+      await writeAudit('Eliminar inscrito', 'Inscrito #' + id, 'evento_participantes');
+      await fetchAllTables();
+      Toast.success('Inscrito eliminado');
+      renderViewsOnly();
+      openEventoParticipantesModal(eventoId);
+    }
+
+    function openAccessControlModal() {
+      if (!isAdmin()) { Toast.warn('Solo el administrador puede gestionar accesos.'); return; }
+      const salas = state.salas.filter(function(s) { return num(s.activa) === 1; });
+
+      $('modalTitle').textContent = 'Control de Acceso y Roles (perfiles_acceso)';
+      $('modalBody').innerHTML =
+        '<p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px; line-height:1.45;">' +
+          '1) Crea el usuario en <strong>Supabase → Authentication → Users</strong> y copia su <strong>User UID</strong>. ' +
+          '2) Asígnale aquí su <strong>rol</strong> y <strong>sede</strong> (deja "Todas las sedes" para acceso global).' +
+        '</p>' +
+        '<form onsubmit="savePerfilAcceso(event)" class="form-grid" style="background:var(--aqua-soft); padding:14px; border-radius:12px; margin-bottom:16px; border:1px solid var(--aqua-light);">' +
+          '<div class="form-group full"><label for="paUid">User UID de Supabase Auth *</label>' +
+            '<input type="text" id="paUid" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></div>' +
+          '<div class="form-group"><label for="paNombre">Nombre del Operador *</label>' +
+            '<input type="text" id="paNombre" required maxlength="120" placeholder="Ej: Recepción Sede Central" /></div>' +
+          '<div class="form-group"><label for="paCorreo">Correo</label>' +
+            '<input type="email" id="paCorreo" maxlength="160" placeholder="operador@xtremebike.com" /></div>' +
+          '<div class="form-group"><label for="paRol">Rol *</label>' +
+            '<select id="paRol">' +
+              '<option value="admin">admin (Control total + accesos)</option>' +
+              '<option value="encargado_sede">encargado_sede (Operación de sede)</option>' +
+              '<option value="recepcion">recepcion (Inscripciones, asistencia y pagos)</option>' +
+              '<option value="lectura">lectura (Solo consulta)</option>' +
+            '</select></div>' +
+          '<div class="form-group"><label for="paSala">Sede Restringida</label>' +
+            '<select id="paSala"><option value="">Todas las sedes</option>' +
+              salas.map(function(s) { return '<option value="' + esc(s.id) + '">' + esc(s.nombre) + '</option>'; }).join('') +
+            '</select></div>' +
+          '<div class="form-group"><label for="paActivo">Estado</label>' +
+            '<select id="paActivo"><option value="true">Activo</option><option value="false">Suspendido</option></select></div>' +
+          '<div class="form-group full"><button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">💾 Guardar Perfil de Acceso</button></div>' +
+        '</form>' +
+        '<div class="table-wrap"><table><thead><tr>' +
+          '<th>Usuario</th><th>Rol</th><th>Sede</th><th>Estado</th><th>Acción</th>' +
+        '</tr></thead><tbody>' +
+        state.perfilesAcceso.map(function(pf) {
+          const s = salaById(pf.sala_id);
+          return '<tr>' +
+            '<td><strong>' + esc(pf.nombre) + '</strong><br><small>' + esc(pf.correo || '') + '</small><br><small style="color:var(--text-muted)">' + esc(pf.user_id) + '</small></td>' +
+            '<td><span class="pill pill-aqua">' + esc(pf.rol) + '</span></td>' +
+            '<td>' + esc(s ? s.nombre : 'Todas las sedes') + '</td>' +
+            '<td><span class="pill ' + (pf.activo ? 'pill-green' : 'pill-danger') + '">' + (pf.activo ? 'Activo' : 'Suspendido') + '</span></td>' +
+            '<td><button class="btn btn-outline btn-sm" onclick="fillPerfilForm(\'' + esc(pf.user_id) + '\')">✏️</button></td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div>';
+      openModal();
+    }
+
+    function fillPerfilForm(uid) {
+      const pf = state.perfilesAcceso.find(function(x) { return x.user_id === uid; });
+      if (!pf) return;
+      $('paUid').value = pf.user_id;
+      $('paNombre').value = pf.nombre;
+      $('paCorreo').value = pf.correo || '';
+      $('paRol').value = pf.rol;
+      $('paSala').value = pf.sala_id || '';
+      $('paActivo').value = String(!!pf.activo);
+    }
+
+    async function savePerfilAcceso(e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+      if (!must(['paUid', 'paNombre', 'paRol'])) return;
+      const payload = {
+        user_id: $('paUid').value.trim(),
+        nombre: $('paNombre').value.trim(),
+        correo: $('paCorreo').value.trim(),
+        rol: $('paRol').value,
+        sala_id: $('paSala').value ? num($('paSala').value) : null,
+        activo: $('paActivo').value === 'true'
+      };
+      const res = await sb.from('perfiles_acceso').upsert(payload, { onConflict: 'user_id' });
+      if (res.error) { Toast.error('Error al guardar perfil: ' + res.error.message); return; }
+      await writeAudit('Actualizar acceso', payload.nombre + ' (' + payload.rol + ')', 'perfiles_acceso');
+      await fetchAllTables();
+      Toast.success('Perfil de acceso guardado');
+      openAccessControlModal();
+    }
+
+    async function deleteRecord(table, id) {
+      if (!canWrite()) { Toast.warn('Tu rol no tiene permiso para eliminar registros.'); return; }
+      if (!Object.prototype.hasOwnProperty.call(TABLE_LABELS, table)) {
+        Toast.error('Tabla no permitida.'); return;
+      }
+      const msg = '¿Estás seguro de eliminar ' + TABLE_LABELS[table] + ' #' + id + ' de Supabase?' + (CASCADE_WARN[table] || '') + '\n\nEsta acción no se puede deshacer.';
+      if (!await askConfirm(msg, { title: 'Confirmar eliminación', okLabel: 'Sí, eliminar' })) return;
+      const res = await sb.from(table).delete().eq('id', num(id));
+      if (res.error) { Toast.error('No se pudo eliminar: ' + res.error.message); return; }
+      await writeAudit('Eliminar registro', TABLE_LABELS[table] + ' #' + id, table);
+      await fetchAllTables();
+      Toast.success('Registro eliminado');
+      renderViewsOnly();
+    }
+
+    function openModal() {
+      $('modalBackdrop').classList.add('open');
+      setTimeout(function() {
+        const f = $('modalBody').querySelector('input:not([readonly]), select, textarea, button');
+        if (f) f.focus();
+      }, 0);
+    }
+    function closeModal() { $('modalBackdrop').classList.remove('open'); }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 30000);
+    }
+
+    function exportJSONBackup() {
+      const payload = {
+        exported_at: new Date().toISOString(),
+        salas: state.salas,
+        paquetes: state.paquetes,
+        instructores: state.instructores,
+        horarios: state.horarios,
+        participantes: state.participantes,
+        alquileres_sala: state.alquileres,
+        eventos: state.eventos,
+        evento_participantes: state.eventoParticipantes
+      };
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }), 'XtremeBike_Respaldo_' + todayISO() + '.json');
+      Toast.success('Respaldo JSON exportado');
+    }
+
+    function csvCell(v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; }
+    function downloadCSV(headers, rows, filename) {
+      const lines = [headers.map(csvCell).join(',')].concat(rows.map(function(r) { return r.map(csvCell).join(','); }));
+      downloadBlob(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), filename);
+    }
+
+    function exportCSV() {
+      const rows = state.participantes.map(function(p) {
+        const s = salaById(p.sala_id);
+        const pk = paqueteById(p.paquete_id);
+        return [p.id, p.nombre, p.cedula, p.telefono, s ? s.nombre : '', pk ? pk.nombre : '', p.estado_pago, p.monto_pagado, p.clases_restantes, p.fecha_inscripcion];
+      });
+      downloadCSV(
+        ['ID', 'Participante', 'Cedula', 'Telefono', 'Sala', 'Paquete', 'EstadoPago', 'MontoPagado', 'ClasesRestantes', 'FechaInscripcion'],
+        rows,
+        'XtremeBike_Participantes_' + todayISO() + '.csv'
+      );
+      Toast.success('Reporte CSV exportado');
+    }
+
+    function exportAuditCSV() {
+      downloadCSV(
+        ['Fecha', 'Accion', 'Detalle', 'Entidad'],
+        state.auditLog.map(function(r) { return [r.fecha, r.accion, r.detalle, r.entidad]; }),
+        'XtremeBike_Bitacora_' + todayISO() + '.csv'
+      );
+      Toast.success('Bitácora exportada');
+    }
+
+    function wireEvents() {
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+          if ($('confirmBackdrop').classList.contains('open')) closeConfirm(false);
+          else if ($('modalBackdrop').classList.contains('open')) closeModal();
+        }
+      });
+      $('modalBackdrop').addEventListener('mousedown', function(e) { if (e.target === $('modalBackdrop')) closeModal(); });
+      $('confirmBackdrop').addEventListener('mousedown', function(e) { if (e.target === $('confirmBackdrop')) closeConfirm(false); });
+      $('confirmCancel').addEventListener('click', function() { closeConfirm(false); });
+      $('confirmOk').addEventListener('click', function() { closeConfirm(true); });
+    }
+
+    async function bootAuthenticatedWorkspace() {
+      await loadProfile();
+      if (!state.profile || !state.profile.activo) {
+        $('authScreen').classList.add('open');
+        $('bootOverlay').classList.remove('open');
+        applyRoleUI();
+        Toast.warn('Tu usuario no tiene un perfil activo en perfiles_acceso. Pide al administrador que te habilite.');
+        return;
+      }
+      await fetchAllTables();
+      $('authScreen').classList.remove('open');
+      $('bootOverlay').classList.remove('open');
+      renderViewsOnly();
+    }
+
+    async function initApp() {
+      try {
+        wireEvents();
+        $('bootMsg').textContent = 'Verificando sesión en Supabase…';
+        const res = await sb.auth.getSession();
+        if (res.error) throw res.error;
+        const session = res.data.session;
+
+        sb.auth.onAuthStateChange(function(_event, newSession) {
+          state.session = newSession;
+          if (!newSession) {
+            state.profile = null;
+            $('authScreen').classList.add('open');
+            $('bootOverlay').classList.remove('open');
+          }
+        });
+
+        if (!session) {
+          $('authScreen').classList.add('open');
+          $('bootOverlay').classList.remove('open');
+          return;
+        }
+        state.session = session;
+        await bootAuthenticatedWorkspace();
+      } catch (err) {
+        console.error('[XtremeBike] Fallo al iniciar:', err);
+        $('bootMsg').textContent = 'No se pudo conectar con Supabase: ' + (err && err.message ? err.message : 'error de red');
+        $('bootRetry').style.display = 'inline-flex';
+      }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+    else initApp();
+  </script>
+</body>
+</html>

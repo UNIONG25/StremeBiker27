@@ -94,6 +94,7 @@
     }
 
     .brand-icon {
+      position: relative;
       width: 44px; height: 44px;
       background: var(--white);
       color: var(--aqua-dark);
@@ -104,7 +105,37 @@
       font-size: 20px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.12);
       flex-shrink: 0;
+      overflow: hidden;
     }
+    /* El logo se adapta solo al marco: contain conserva la imagen completa
+       y el mismo componente sirve para sidebar, login y modal. */
+    .brand-icon .brand-fallback {
+      font-size: 20px; opacity: 1; text-transform: none; letter-spacing: 0; font-weight: 900;
+    }
+    .brand-logo {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: contain;
+      padding: 3px;
+      background: var(--white);
+    }
+    .brand-logo[hidden] { display: none; }
+    .brand-icon.editable { cursor: pointer; }
+    .brand-icon.editable::after {
+      content: "✎"; position: absolute; right: 1px; bottom: 1px;
+      width: 15px; height: 15px; border-radius: 50%;
+      background: var(--aqua-dark); color: var(--white);
+      font-size: 9px; line-height: 15px; text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,.3);
+    }
+    .logo-preview {
+      width: 96px; height: 96px; margin: 0 auto 16px;
+      border: 2px dashed var(--aqua-light); border-radius: 16px;
+      background: var(--white); display: grid; place-items: center;
+      overflow: hidden; font-weight: 900; color: var(--aqua-dark);
+    }
+    .logo-preview img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+    .logo-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; line-height: 1.5; margin: 10px 0; }
 
     .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; line-height: 1.15; }
     .brand span { font-size: 10.5px; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.8px; }
@@ -467,7 +498,7 @@
   <div class="auth-screen" id="authScreen">
     <div class="auth-card">
       <div class="auth-head">
-        <div class="brand-icon">XB</div>
+        <div class="brand-icon" title="Logo Xtreme Bike" onclick="if (isAdmin()) openLogoModal()"><span class="brand-fallback">XB</span><img class="brand-logo" alt="Logo Xtreme Bike" hidden /></div>
         <div>
           <h2>Control de Acceso</h2>
           <p>Xtreme Bike Studio Pro Multi-Sala</p>
@@ -496,7 +527,7 @@
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon">XB</div>
+      <div class="brand-icon" title="Logo Xtreme Bike" onclick="if (isAdmin()) openLogoModal()"><span class="brand-fallback">XB</span><img class="brand-logo" alt="Logo Xtreme Bike" hidden /></div>
       <div>
         <h1>XTREME BIKE</h1>
         <span>Multi-Sala Pro</span>
@@ -522,6 +553,7 @@
       <div class="db-actions">
         <button onclick="exportJSONBackup()" title="Descargar respaldo JSON completo">⬇ Respaldo</button>
         <button onclick="exportCSV()" title="Descargar reporte CSV de participantes">📄 CSV</button>
+        <button id="btnLogo" onclick="openLogoModal()" title="Colocar o cambiar el logo" style="display:none;">🖼️ Logo</button>
         <button onclick="logout()" style="flex:1 1 100%; background:#ffe5e8; color:#c1121f;" title="Cerrar sesión">🚪 Cerrar Sesión</button>
       </div>
       <span class="saved-indicator" id="savedIndicator">Sincronizado con Supabase</span>
@@ -859,7 +891,8 @@
       eventos: [],
       eventoParticipantes: [],
       auditLog: [],
-      perfilesAcceso: []
+      perfilesAcceso: [],
+      logo: ''
     };
 
     let confirmResolver = null;
@@ -953,6 +986,152 @@
       return !!(state.profile && state.profile.activo && state.profile.rol === 'admin');
     }
 
+    /* ---------- LOGO GLOBAL (Supabase app_config + caché local) ---------- */
+    const LOGO_KEY = 'xtremebike_logo_v1';
+    let pendingLogo = null;
+
+    function getCachedLogo() {
+      try { return localStorage.getItem(LOGO_KEY) || ''; }
+      catch (e) { return ''; }
+    }
+    function cacheLogo(src) {
+      try {
+        if (src) localStorage.setItem(LOGO_KEY, src);
+        else localStorage.removeItem(LOGO_KEY);
+      } catch (e) { /* almacenamiento no disponible */ }
+    }
+
+    function applyLogo() {
+      const src = state.logo || '';
+      document.querySelectorAll('.brand-icon').forEach(function(box) {
+        const img = box.querySelector('.brand-logo');
+        const fb = box.querySelector('.brand-fallback');
+        if (src) {
+          if (img) { img.src = src; img.hidden = false; }
+          if (fb) fb.hidden = true;
+        } else {
+          if (img) { img.removeAttribute('src'); img.hidden = true; }
+          if (fb) fb.hidden = false;
+        }
+      });
+    }
+
+    /** Lee el logo compartido de Supabase; si no hay sesión o tabla, usa la caché. */
+    async function loadLogo() {
+      state.logo = getCachedLogo();
+      if (!sb || !state.session) { applyLogo(); return; }
+      try {
+        const res = await sb.from('app_config').select('value').eq('key', 'logo').maybeSingle();
+        if (!res.error) {
+          state.logo = (res.data && res.data.value) || '';
+          cacheLogo(state.logo);
+        }
+      } catch (e) { /* se conserva la caché local */ }
+      applyLogo();
+    }
+
+    /** Normaliza la imagen a un cuadrado de 256px conservándola completa (contain). */
+    function fitLogoToSquare(img) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      const scale = Math.min(size / img.width, size / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      let out = canvas.toDataURL('image/webp', 0.9);
+      if (!out || out.indexOf('data:image/webp') !== 0) out = canvas.toDataURL('image/png');
+      return out;
+    }
+
+    function previewLogo(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!/^image\//.test(file.type)) { Toast.warn('Selecciona un archivo de imagen.'); input.value = ''; return; }
+      if (file.size > 5 * 1024 * 1024) { Toast.warn('La imagen debe pesar menos de 5 MB.'); input.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = function() {
+        const img = new Image();
+        img.onload = function() {
+          pendingLogo = fitLogoToSquare(img);
+          const pv = $('logoPreview');
+          if (pv) {
+            pv.innerHTML = '';
+            const i = document.createElement('img');
+            i.src = pendingLogo;
+            i.alt = 'Vista previa del logo';
+            pv.appendChild(i);
+          }
+        };
+        img.onerror = function() { Toast.error('No se pudo leer la imagen.'); };
+        img.src = reader.result;
+      };
+      reader.onerror = function() { Toast.error('No se pudo leer el archivo.'); };
+      reader.readAsDataURL(file);
+    }
+
+    function openLogoModal() {
+      if (!isAdmin()) { Toast.warn('Solo el administrador puede cambiar el logo.'); return; }
+      const src = state.logo;
+      pendingLogo = null;
+      $('modalTitle').textContent = 'Configurar Logo';
+      $('modalBody').innerHTML =
+        '<div class="logo-preview" id="logoPreview">' + (src ? '<img src="' + esc(src) + '" alt="Logo actual">' : 'XB') + '</div>' +
+        '<p class="logo-hint">La imagen se ajusta automáticamente al marco sin recortarla y ' +
+          'se guarda en Supabase para que la vean todos los usuarios. ' +
+          'Se recomienda PNG/JPG cuadrado o con fondo transparente. Máximo 5 MB.</p>' +
+        '<form onsubmit="saveLogo(event)" class="form-grid">' +
+          '<div class="form-group full"><label for="logoFile">Seleccionar imagen</label>' +
+            '<input type="file" id="logoFile" accept="image/*" onchange="previewLogo(this)" /></div>' +
+          '<div class="form-group full" style="display:flex; gap:8px; margin-top:6px;">' +
+            '<button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">💾 Guardar logo</button>' +
+            '<button type="button" class="btn btn-outline" onclick="removeLogo()">↩ Quitar</button>' +
+          '</div>' +
+        '</form>';
+      openModal();
+    }
+
+    async function saveLogo(e) {
+      e.preventDefault();
+      if (!isAdmin()) { Toast.warn('Solo el administrador puede cambiar el logo.'); return; }
+      if (!pendingLogo) { Toast.warn('Selecciona una imagen primero.'); return; }
+
+      let savedGlobally = false;
+      if (sb) {
+        const res = await sb.from('app_config').upsert(
+          { key: 'logo', value: pendingLogo, updated_at: new Date().toISOString() },
+          { onConflict: 'key' }
+        );
+        if (res.error) { Toast.error('No se pudo guardar en Supabase: ' + res.error.message); return; }
+        savedGlobally = true;
+      }
+      state.logo = pendingLogo;
+      cacheLogo(state.logo);
+      applyLogo();
+      if (savedGlobally) await writeAudit('Cambiar logo', 'Logo global actualizado', 'app_config');
+      closeModal();
+      Toast.success(savedGlobally ? 'Logo actualizado para todos los usuarios' : 'Logo guardado en este navegador');
+    }
+
+    async function removeLogo() {
+      if (!isAdmin()) { Toast.warn('Solo el administrador puede quitar el logo.'); return; }
+      let savedGlobally = false;
+      if (sb) {
+        const res = await sb.from('app_config').delete().eq('key', 'logo');
+        if (res.error) { Toast.error('No se pudo quitar el logo en Supabase: ' + res.error.message); return; }
+        savedGlobally = true;
+      }
+      state.logo = '';
+      cacheLogo('');
+      applyLogo();
+      if (savedGlobally) await writeAudit('Quitar logo', 'Logo global restaurado al valor por defecto', 'app_config');
+      closeModal();
+      Toast.success('Logo restaurado al valor por defecto');
+    }
+
     function applyRoleUI() {
       const writable = canWrite();
       const admin = isAdmin();
@@ -960,6 +1139,10 @@
         btn.disabled = !writable;
       });
       $('btnManageAccess').style.display = admin ? 'inline-flex' : 'none';
+      $('btnLogo').style.display = admin ? 'inline-flex' : 'none';
+      document.querySelectorAll('.brand-icon').forEach(function(b) {
+        b.classList.toggle('editable', admin);
+      });
 
       if (state.profile) {
         const salaTxt = state.profile.sala_id ? 'Sala #' + state.profile.sala_id : 'Multi-Sede';
@@ -1011,6 +1194,8 @@
       state.eventoParticipantes = [];
       state.auditLog = [];
       state.perfilesAcceso = [];
+      applyRoleUI();
+      closeSidebar();
       $('bootOverlay').classList.remove('open');
       $('authScreen').classList.add('open');
       Toast.success('Sesión cerrada');
@@ -2283,6 +2468,7 @@
         Toast.error('No se pudieron cargar los datos: ' + (err && err.message ? err.message : 'error de red'));
         return false;
       }
+      await loadLogo();
       $('authScreen').classList.remove('open');
       $('bootOverlay').classList.remove('open');
       renderViewsOnly();
@@ -2292,6 +2478,8 @@
     async function initApp() {
       try {
         wireEvents();
+        state.logo = getCachedLogo();
+        applyLogo();
         if (!sb) throw new Error('No se pudo cargar la librería de Supabase desde el CDN');
         $('bootMsg').textContent = 'Verificando sesión en Supabase…';
         const res = await sb.auth.getSession();

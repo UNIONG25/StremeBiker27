@@ -8,7 +8,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.jsdelivr.net https://owalvcgbbrzfhtgmnanh.supabase.co; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://owalvcgbbrzfhtgmnanh.supabase.co wss://owalvcgbbrzfhtgmnanh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none';" />
   <title>Xtreme Bike Studio Pro Multi-Sala | Supabase Cloud</title>
   <!-- Author: Antonio Altuna G. | Tel: 04127294298 | Email: altuna.g1@gmail.com -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Versión fijada + SRI para evitar deriva y garantizar integridad del SDK. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"
+          integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"
+          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     :root {
       --aqua-dark: #0077b6;
@@ -718,7 +721,10 @@
       publishableKey: 'sb_publishable_Wc_r9dGUI00jszSQcTMvnw_yrmHOKIM'
     });
 
-    const sb = window.supabase.createClient(SB_CFG.url, SB_CFG.publishableKey);
+    // Si el CDN falla o está bloqueado, no queremos un ReferenceError que deje la pantalla de carga colgada.
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SB_CFG.url, SB_CFG.publishableKey)
+      : null;
 
     const TABLE_LABELS = Object.freeze({
       salas: 'la sala',
@@ -770,7 +776,7 @@
     let renderPartTimer = null;
     let toastTimer = null;
 
-    const ESC_MAP = Object.freeze({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' });
+    const ESC_MAP = Object.freeze({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' });
     function esc(v) {
       return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function(c) { return ESC_MAP[c]; });
     }
@@ -877,6 +883,7 @@
 
     async function handleLogin(e) {
       e.preventDefault();
+      if (!sb) { Toast.error('La librería de Supabase no está disponible. Recarga la página.'); return; }
       const email = $('loginEmail').value.trim();
       const password = $('loginPassword').value;
       if (!email || !password) { Toast.warn('Ingresa correo y contraseña.'); return; }
@@ -890,7 +897,10 @@
         await bootAuthenticatedWorkspace();
         Toast.success('Sesión iniciada correctamente');
       } catch (err) {
-        Toast.error('Acceso denegado: ' + (err.message || 'Credenciales inválidas'));
+        // Nunca dejamos la pantalla de carga tapando el formulario ante un fallo.
+        $('bootOverlay').classList.remove('open');
+        $('authScreen').classList.add('open');
+        Toast.error('Acceso denegado: ' + (err && err.message ? err.message : 'Credenciales inválidas'));
       } finally {
         $('loginBtn').disabled = false;
         $('loginBtn').textContent = '🔐 Iniciar Sesión';
@@ -898,9 +908,20 @@
     }
 
     async function logout() {
-      await sb.auth.signOut();
+      if (sb) await sb.auth.signOut();
       state.session = null;
       state.profile = null;
+      state.salas = [];
+      state.paquetes = [];
+      state.instructores = [];
+      state.horarios = [];
+      state.participantes = [];
+      state.alquileres = [];
+      state.eventos = [];
+      state.eventoParticipantes = [];
+      state.auditLog = [];
+      state.perfilesAcceso = [];
+      $('bootOverlay').classList.remove('open');
       $('authScreen').classList.add('open');
       Toast.success('Sesión cerrada');
     }
@@ -914,20 +935,32 @@
     }
 
     async function fetchAllTables() {
+      if (!sb) throw new Error('Cliente de Supabase no disponible');
+
+      // Cada consulta se captura por separado: un error en una tabla no debe
+      // impedir cargar el resto (p. ej. RLS distinto para audit_log).
+      function safe(request) {
+        return Promise.resolve(request).then(
+          function(r) { return r || { error: new Error('Respuesta vacía de Supabase') }; },
+          function(e) { return { error: e }; }
+        );
+      }
+
       const results = await Promise.all([
-        sb.from('salas').select('*').order('id', { ascending: true }),
-        sb.from('paquetes').select('*').order('precio', { ascending: true }),
-        sb.from('instructores').select('*').order('id', { ascending: false }),
-        sb.from('horarios').select('*').order('id', { ascending: true }),
-        sb.from('participantes').select('*').order('id', { ascending: false }),
-        sb.from('alquileres_sala').select('*').order('fecha', { ascending: false }),
-        sb.from('eventos').select('*').order('fecha', { ascending: true }),
-        sb.from('evento_participantes').select('*').order('id', { ascending: false }),
-        sb.from('audit_log').select('*').order('id', { ascending: false }).limit(20)
+        safe(sb.from('salas').select('*').order('id', { ascending: true })),
+        safe(sb.from('paquetes').select('*').order('precio', { ascending: true })),
+        safe(sb.from('instructores').select('*').order('id', { ascending: false })),
+        safe(sb.from('horarios').select('*').order('id', { ascending: true })),
+        safe(sb.from('participantes').select('*').order('id', { ascending: false })),
+        safe(sb.from('alquileres_sala').select('*').order('fecha', { ascending: false })),
+        safe(sb.from('eventos').select('*').order('fecha', { ascending: true })),
+        safe(sb.from('evento_participantes').select('*').order('id', { ascending: false })),
+        safe(sb.from('audit_log').select('*').order('id', { ascending: false }).limit(20))
       ]);
 
-      const firstErr = results.find(function(r) { return r.error; });
-      if (firstErr) throw firstErr.error;
+      // Las 8 primeras tablas son operativas: si falla una, avisamos.
+      const coreErr = results.slice(0, 8).find(function(r) { return r.error; });
+      if (coreErr) throw coreErr.error;
 
       state.salas = results[0].data || [];
       state.paquetes = results[1].data || [];
@@ -937,10 +970,12 @@
       state.alquileres = results[5].data || [];
       state.eventos = results[6].data || [];
       state.eventoParticipantes = results[7].data || [];
-      state.auditLog = results[8].data || [];
+      // La bitácora es opcional: un rol sin permiso no debe bloquear la app.
+      state.auditLog = results[8].error ? [] : (results[8].data || []);
 
+      state.perfilesAcceso = [];
       if (isAdmin()) {
-        const profRes = await sb.from('perfiles_acceso').select('*').order('creado_en', { ascending: false });
+        const profRes = await safe(sb.from('perfiles_acceso').select('*').order('creado_en', { ascending: false }));
         if (!profRes.error) state.perfilesAcceso = profRes.data || [];
       }
 
@@ -1068,7 +1103,7 @@
       const totalIngresos = ingPaquetes + ingAlquiler + ingEventos;
 
       $('kpiContainer').innerHTML = [
-        ['Sedes / Salas Activas', String(salasActivas.length), fAll ? 'Operación Multi-Sala' : 'Vista filtrada a 1 sala'],
+        ['Sedes / Salas Activas', String(fAll ? salasActivas.length : salasVisibles.length), fAll ? 'Operación Multi-Sala' : 'Vista filtrada a 1 sala'],
         ['Participantes Inscritos', String(parts.length), 'Con paquetes y horarios activos'],
         ['Alquileres de Sala', money(ingAlquiler), 'Recaudado por uso de sala'],
         ['Ingresos Recaudados', money(totalIngresos), 'Paquetes + Alquileres + Abonos Eventos']
@@ -1965,7 +2000,7 @@
             '<td><span class="pill pill-aqua">' + esc(pf.rol) + '</span></td>' +
             '<td>' + esc(s ? s.nombre : 'Todas las sedes') + '</td>' +
             '<td><span class="pill ' + (pf.activo ? 'pill-green' : 'pill-danger') + '">' + (pf.activo ? 'Activo' : 'Suspendido') + '</span></td>' +
-            '<td><button class="btn btn-outline btn-sm" onclick="fillPerfilForm(\'' + esc(pf.user_id) + '\')">✏️</button></td>' +
+            '<td><button class="btn btn-outline btn-sm" data-uid="' + esc(pf.user_id) + '" onclick="fillPerfilForm(this.dataset.uid)">✏️</button></td>' +
           '</tr>';
         }).join('') +
         '</tbody></table></div>';
@@ -2036,16 +2071,18 @@
     }
 
     function exportJSONBackup() {
+      // El respaldo respeta el alcance de sede del operador.
+      const eventIds = state.eventos.filter(function(e) { return matchesSalaFilter(e.sala_id); }).map(function(e) { return num(e.id); });
       const payload = {
         exported_at: new Date().toISOString(),
-        salas: state.salas,
+        salas: state.salas.filter(function(s) { return matchesSalaFilter(s.id); }),
         paquetes: state.paquetes,
-        instructores: state.instructores,
-        horarios: state.horarios,
-        participantes: state.participantes,
-        alquileres_sala: state.alquileres,
-        eventos: state.eventos,
-        evento_participantes: state.eventoParticipantes
+        instructores: state.instructores.filter(function(i) { return num(i.multi_sala) === 1 || matchesSalaFilter(i.sala_id); }),
+        horarios: state.horarios.filter(function(h) { return matchesSalaFilter(h.sala_id); }),
+        participantes: state.participantes.filter(function(p) { return matchesSalaFilter(p.sala_id); }),
+        alquileres_sala: state.alquileres.filter(function(a) { return matchesSalaFilter(a.sala_id); }),
+        eventos: state.eventos.filter(function(e) { return matchesSalaFilter(e.sala_id); }),
+        evento_participantes: state.eventoParticipantes.filter(function(ep) { return eventIds.indexOf(num(ep.evento_id)) !== -1; })
       };
       downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }), 'XtremeBike_Respaldo_' + todayISO() + '.json');
       Toast.success('Respaldo JSON exportado');
@@ -2058,7 +2095,8 @@
     }
 
     function exportCSV() {
-      const rows = state.participantes.map(function(p) {
+      // Un operador ligado a una sede no debe exportar datos de las demás.
+      const rows = state.participantes.filter(function(p) { return matchesSalaFilter(p.sala_id); }).map(function(p) {
         const s = salaById(p.sala_id);
         const pk = paqueteById(p.paquete_id);
         return [p.id, p.nombre, p.cedula, p.telefono, s ? s.nombre : '', pk ? pk.nombre : '', p.estado_pago, p.monto_pagado, p.clases_restantes, p.fecha_inscripcion];
@@ -2094,7 +2132,14 @@
     }
 
     async function bootAuthenticatedWorkspace() {
-      await loadProfile();
+      try {
+        await loadProfile();
+      } catch (err) {
+        $('authScreen').classList.add('open');
+        $('bootOverlay').classList.remove('open');
+        Toast.error('No se pudo verificar tu perfil: ' + (err && err.message ? err.message : 'error de permisos'));
+        return;
+      }
       if (!state.profile || !state.profile.activo) {
         $('authScreen').classList.add('open');
         $('bootOverlay').classList.remove('open');
@@ -2102,7 +2147,14 @@
         Toast.warn('Tu usuario no tiene un perfil activo en perfiles_acceso. Pide al administrador que te habilite.');
         return;
       }
-      await fetchAllTables();
+      try {
+        await fetchAllTables();
+      } catch (err) {
+        $('authScreen').classList.add('open');
+        $('bootOverlay').classList.remove('open');
+        Toast.error('No se pudieron cargar los datos: ' + (err && err.message ? err.message : 'error de red'));
+        return;
+      }
       $('authScreen').classList.remove('open');
       $('bootOverlay').classList.remove('open');
       renderViewsOnly();
@@ -2111,6 +2163,7 @@
     async function initApp() {
       try {
         wireEvents();
+        if (!sb) throw new Error('No se pudo cargar la librería de Supabase desde el CDN');
         $('bootMsg').textContent = 'Verificando sesión en Supabase…';
         const res = await sb.auth.getSession();
         if (res.error) throw res.error;
